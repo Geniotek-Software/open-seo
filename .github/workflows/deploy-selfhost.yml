@@ -46,18 +46,29 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Verify secrets present
+        run: |
+          echo "CLOUDFLARE_API_TOKEN len=${#CLOUDFLARE_API_TOKEN}"
+          echo "CLOUDFLARE_ACCOUNT_ID len=${#CLOUDFLARE_ACCOUNT_ID}"
+          echo "TREG_API_TOKEN len=${#TREG_API_TOKEN}"
+          test -n "$CLOUDFLARE_API_TOKEN" || { echo "::error::CLOUDFLARE_API_TOKEN empty"; exit 1; }
+          test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo "::error::CLOUDFLARE_ACCOUNT_ID empty"; exit 1; }
+          test -n "$TREG_API_TOKEN" || { echo "::error::TREG_API_TOKEN empty"; exit 1; }
+
       - name: Write .env.selfhost
+        env:
+          TREG_API_TOKEN: ${{ secrets.TREG_API_TOKEN }}
         run: |
           {
-            echo "CLOUDFLARE_API_TOKEN=${{ secrets.CLOUDFLARE_API_TOKEN }}"
-            echo "CLOUDFLARE_ACCOUNT_ID=${{ secrets.CLOUDFLARE_ACCOUNT_ID }}"
-            echo "TREG_API_TOKEN=${{ secrets.TREG_API_TOKEN }}"
+            echo "CLOUDFLARE_API_TOKEN=${CLOUDFLARE_API_TOKEN}"
+            echo "CLOUDFLARE_ACCOUNT_ID=${CLOUDFLARE_ACCOUNT_ID}"
+            echo "TREG_API_TOKEN=${TREG_API_TOKEN}"
             echo "AUTH_MODE=password"
           } > .env.selfhost
+          awk -F= '{print $1 "=<len " length($2) ">"}' .env.selfhost
 
       - name: Bootstrap alchemy state store
         run: pnpm alchemy cloudflare bootstrap
-        continue-on-error: true
 
       - name: Deploy selfhost stack
         run: pnpm deploy:selfhost --yes
@@ -65,5 +76,8 @@ jobs:
       - name: Report deployed URLs
         if: always()
         run: |
-          echo "### Worker URL" >> $GITHUB_STEP_SUMMARY
-          grep -rhoE "https://[a-z0-9-]+\.[a-z0-9-]+\.workers\.dev" .alchemy 2>/dev/null | sort -u | sed 's/^/- /' >> $GITHUB_STEP_SUMMARY || true
+          {
+            echo "### Worker URL"
+            grep -rhoE "https://[a-z0-9-]+\.[a-z0-9-]+\.workers\.dev" .alchemy 2>/dev/null | sort -u | sed 's/^/- /' || true
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit 0
