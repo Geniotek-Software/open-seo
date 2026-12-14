@@ -607,6 +607,25 @@ export default Alchemy.Stack(
       yield* auditWorker.bind("hyperdrive", hyperdriveBinding(hyperdriveId));
     }
 
+    const diagnostics =
+      stage === "selfhost"
+        ? yield* Cloudflare.Worker("open-seo-diagnostics", {
+            name: `${workerName(stage)}-diagnostics`,
+            main: "./deploy/diagnostics/entry.js",
+            url: false,
+            compatibility: {
+              date: wrangler.compatibility_date,
+              flags: wrangler.compatibility_flags,
+            },
+            ...workerLimits,
+            env: {
+              LLM_API_KEY: optionalSecret("DEEPSEEK_API_KEY"),
+              LLM_PROVIDER: "deepseek",
+              LLM_BASE_URL: "https://api.deepseek.com/v1",
+              LLM_MODEL: "deepseek-flash",
+            },
+          })
+        : null;
     const app = yield* Cloudflare.Worker("open-seo", {
       name: workerName(stage),
       // Prod serves the real domains; the zone is inferred from the hostname.
@@ -663,6 +682,7 @@ export default Alchemy.Stack(
         // Service binding to the audit worker's AuditEngine entrypoint (cancel
         // and account deletion's scratchpad wipe; env key = binding name).
         AUDIT_ENGINE: auditWorker,
+        ...(diagnostics ? { DIAGNOSTICS: diagnostics } : {}),
 
         // Per-user throttle for /mcp API-key auth (see
         // src/server/mcp/api-key-auth.ts). Only this stack declares the
@@ -751,18 +771,6 @@ export default Alchemy.Stack(
 
     if (prod) {
       yield* app.bind("hyperdrive", hyperdriveBinding(hyperdriveId));
-    }
-    if (stage === "selfhost") {
-      yield* app.bind("diagnostics", {
-        bindings: [
-          {
-            type: "service" as const,
-            name: "DIAGNOSTICS",
-            service: "seo-geo-workbench",
-            entrypoint: "Diagnostics",
-          },
-        ],
-      });
     }
 
     return { url: app.url.as<string>() };
