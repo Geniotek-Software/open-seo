@@ -1,3 +1,4 @@
+import "./diagnosis.css";
 import { useQuery } from "@tanstack/react-query";
 import { aiTrendQueryOptions } from "../../ai-visibility/shared";
 import { useState, useMemo, useEffect } from "react";
@@ -57,13 +58,73 @@ type Result = Entry & {
       }>;
     }>;
   };
-  seo: { total: number } | null;
+  seo: { total: number; dimensions: { zh: string; score: number }[] } | null;
   links: Array<{ url: string }>;
   diff: null | { added: unknown[]; resolved: unknown[] };
   summary: { verification: { rules: Record<string, string> } };
 };
 const control =
   "rounded-lg border px-3 py-2 text-sm hover:bg-black/5 disabled:opacity-50";
+
+function Score({
+  title,
+  score,
+  previous,
+}: {
+  title: string;
+  score?: number;
+  previous?: number;
+}) {
+  const color =
+    score == null
+      ? "var(--muted)"
+      : score >= 80
+        ? "var(--good)"
+        : score >= 60
+          ? "var(--warn)"
+          : "var(--bad)";
+  return (
+    <article>
+      <b>{title}</b>
+      <div className="dx-score">
+        <svg viewBox="0 0 80 80" width="74" height="74" aria-hidden>
+          <circle
+            cx="40"
+            cy="40"
+            r="34"
+            fill="none"
+            stroke="var(--line)"
+            strokeWidth="7"
+          />
+          <circle
+            cx="40"
+            cy="40"
+            r="34"
+            fill="none"
+            stroke={color}
+            strokeWidth="7"
+            strokeLinecap="round"
+            pathLength="100"
+            strokeDasharray={(score ?? 0) + " 100"}
+            transform="rotate(-90 40 40)"
+          />
+        </svg>
+        <div>
+          <strong>{score ?? "—"}</strong> / 100
+          <small>
+            {score == null
+              ? "暂无评分"
+              : previous == null
+                ? "首次检测"
+                : score === previous
+                  ? "与上次持平"
+                  : "上次 " + previous + " 分"}
+          </small>
+        </div>
+      </div>
+    </article>
+  );
+}
 export function Workbench({
   projectId,
   initialUrl,
@@ -186,7 +247,12 @@ export function Workbench({
         "% · " +
         trend.data?.current.coverage.answered +
         " 条回答";
-  const issue = r?.issues[index];
+  const [row, pick] = useState(0);
+  const active = groups[group][row] ?? groups[group][0];
+  const issue =
+    active && active.index >= 0 && group !== 2
+      ? r?.issues[active.index]
+      : undefined;
   const offset = issue?.locator?.offset;
   const frame = useMemo(
     () => (r ? preview(r.html, issue?.locator?.seq) : ""),
@@ -219,6 +285,7 @@ export function Workbench({
     else if (!initialUrl && data.domain) setUrl("https://" + data.domain + "/");
   }
   function display(result: Result) {
+    pick(0);
     filter(0);
     set(result);
     setUrl(result.url);
@@ -290,22 +357,24 @@ export function Workbench({
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   }
   return (
-    <section className="mx-auto my-4 w-full max-w-6xl rounded-xl border p-4 text-sm">
-      <h1 className="text-2xl font-semibold">SEO / GEO 实时诊断</h1>
-      <p className="my-2" role="status">
-        {busy
-          ? "正在读取诊断数据…"
-          : "按页面和设备保存整改进度 · 修改网站后请复检"}
-      </p>
+    <section className="dx">
+      <header>
+        <h1>SEO / GEO 实时诊断</h1>
+        <p className="my-2" role="status">
+          {busy
+            ? "正在读取诊断数据…"
+            : "按页面和设备保存整改进度 · 修改网站后请复检"}
+        </p>
+      </header>
       {error && (
         <p role="alert" className="mt-2 text-red-600">
           {error}
         </p>
       )}
       {
-        <fieldset disabled={busy} className="mt-4 min-w-0 space-y-3">
+        <fieldset disabled={busy} className="dx-body">
           <form
-            className="flex flex-wrap gap-2"
+            className="dx-form"
             onSubmit={(e) => {
               e.preventDefault();
               void run(async () => {
@@ -337,7 +406,7 @@ export function Workbench({
           </form>
           <select
             aria-label="检测历史"
-            className={control + " w-full"}
+            className="dx-history"
             value={r?.id ?? ""}
             onChange={(e) => {
               const entry = history.find((x) => x.id === e.target.value);
@@ -355,155 +424,217 @@ export function Workbench({
           </select>
           {r && (
             <>
-              <p className="break-all">
-                {new Date(r.time).toLocaleString()} ·{r.meta.status} ·{" "}
-                {r.meta.finalUrl} · {r.device} · 正文 {r.doc.textLength} 字符{" "}
-                {r.meta.truncated && "（采集截断）"}
+              <p className="dx-meta">
+                {new Date(r.time).toLocaleString()} ·{" "}
+                <b>HTTP {r.meta.status}</b> · {r.meta.finalUrl} ·{" "}
+                {r.device === "desktop" ? "桌面" : "移动"} · 正文{" "}
+                {r.doc.textLength} 字符 {r.meta.truncated && "（采集截断）"}
               </p>
               {!r.valid ? (
                 <p role="alert">采集不完整，暂停评分和修复确认。</p>
               ) : (
-                <div className="grid gap-2 sm:grid-cols-3">
-                  {[
-                    "SEO " + (r.seo?.total ?? "—"),
-                    "GEO 引用准备度 " + r.geo.total,
-                    "项目 AI 引用率（28 天）· " + citation,
-                  ].map((x) => (
-                    <strong key={x} className="rounded-lg border p-3">
-                      {x}
-                    </strong>
-                  ))}
+                <div className="dx-overview">
+                  <Score
+                    title="SEO 评分"
+                    score={r.seo?.total}
+                    previous={previous?.valid ? previous.seo?.total : undefined}
+                  />
+                  <Score
+                    title="GEO 引用准备度"
+                    score={r.geo.total}
+                    previous={previous?.valid ? previous.geo.total : undefined}
+                  />
+                  <article>
+                    <b>优先查看</b>
+                    {groups[0].slice(0, 3).map((x, i) => (
+                      <button
+                        key={x.key}
+                        onClick={() => {
+                          filter(0);
+                          pick(i);
+                          select(-1);
+                          document.getElementById("dx-list")?.scrollTo(0, 0);
+                          document
+                            .getElementById("dx-work")
+                            ?.scrollIntoView({ block: "nearest" });
+                        }}
+                      >
+                        <i>{i + 1}</i>
+                        <span>{x.title}</span>
+                      </button>
+                    ))}
+                    {!groups[0].length && <p>暂无整改建议</p>}
+                  </article>
                 </div>
               )}
-              <p>
-                完整检查{" "}
-                {
-                  Object.values(r.summary.verification.rules).filter(
-                    (x) => x === "complete",
-                  ).length
-                }{" "}
-                / {Object.keys(r.summary.verification.rules).length} 类 ·
-                评分仅供页面质检{" "}
-              </p>
-              {previous && (
-                <p>
-                  对比 {new Date(previous.time).toLocaleString()} ·{" "}
-                  {previous.valid && r.valid
-                    ? "SEO " +
-                      (previous.seo?.total ?? "—") +
-                      " → " +
-                      (r.seo?.total ?? "—") +
-                      " · GEO " +
-                      previous.geo.total +
-                      " → " +
-                      r.geo.total +
-                      " · 新增 " +
-                      r.progress.added.length +
-                      " 项"
-                    : "数据不足，暂不比较评分"}
-                </p>
+              <div className="dx-meta">
+                <span>
+                  完整检查{" "}
+                  {
+                    Object.values(r.summary.verification.rules).filter(
+                      (x) => x === "complete",
+                    ).length
+                  }{" "}
+                  / {Object.keys(r.summary.verification.rules).length} 类
+                </span>
+                <span>项目 AI 引用率（28 天） · {citation}</span>
+                {previous && (
+                  <span>
+                    对比 {new Date(previous.time).toLocaleString()} · 新增{" "}
+                    {r.progress.added.length} 项
+                  </span>
+                )}
+              </div>
+              {r.valid && (
+                <details>
+                  <summary>查看 SEO / GEO 各维度得分</summary>
+                  <div className="dx-bars">
+                    {[r.seo?.dimensions ?? [], r.geo.dimensions].map(
+                      (dims, i) => (
+                        <div key={i}>
+                          <b>{i ? "GEO" : "SEO"}</b>
+                          {dims.map((d) => (
+                            <div key={d.zh}>
+                              {d.zh}
+                              <progress max={100} value={d.score} />
+                              {d.score}
+                            </div>
+                          ))}
+                        </div>
+                      ),
+                    )}
+                  </div>
+                </details>
               )}
-              {!latest && (
-                <p>历史快照只读，请切换到该页面最新检测后更新进度。</p>
-              )}
-              <nav className="flex flex-wrap gap-2" aria-label="诊断分类">
+              {!latest && <p>历史快照只读，请切换到最新检测更新进度。</p>}
+              <nav aria-label="诊断分类">
                 {["需要整改", "已做好", "复检已解决", "待核实"].map(
                   (label, i) => (
                     <button
-                      type="button"
                       key={label}
                       aria-pressed={group === i}
-                      className={
-                        control +
-                        (group === i
-                          ? " bg-slate-900 text-white hover:bg-slate-800"
-                          : "")
-                      }
-                      onClick={() => filter(i)}
+                      onClick={() => {
+                        filter(i);
+                        pick(0);
+                        select(-1);
+                        document.getElementById("dx-list")?.scrollTo(0, 0);
+                      }}
                     >
-                      {label} · {groups[i].length}
+                      {label} <b>{groups[i].length}</b>
                     </button>
                   ),
                 )}
               </nav>
               {latest && group === 0 && (
-                <p>
-                  优先修复 {groups[0].filter((x) => x.rank === 0).length} 项 ·
-                  整改中{" "}
-                  {groups[0].filter((x) => status(x) === "整改中").length} 项 ·
-                  待复检{" "}
-                  {groups[0].filter((x) => status(x) === "待复检").length} 项 ·
-                  手动标记不改变评分
-                </p>
+                <div className="dx-meta">
+                  <span>
+                    优先修复 {groups[0].filter((x) => x.rank === 0).length} 项
+                  </span>
+                  <span>
+                    整改中{" "}
+                    {groups[0].filter((x) => status(x) === "整改中").length} 项
+                  </span>
+                  <span>
+                    待复检{" "}
+                    {groups[0].filter((x) => status(x) === "待复检").length} 项
+                  </span>
+                </div>
               )}
-              {!groups[group].length && <p>本次没有该类记录。</p>}
-              {groups[group].map((x, i) => (
-                <article
-                  key={x.key + i}
-                  className="rounded-lg border p-4 space-y-2 break-words"
-                >
-                  <div className="flex flex-wrap justify-between gap-2">
-                    <strong>
-                      {x.area} · {x.title}
-                    </strong>
-                    <span
-                      className={
-                        group === 1 || group === 2
-                          ? "text-emerald-700"
-                          : x.rank === 0
-                            ? "text-red-700"
-                            : "text-amber-700"
-                      }
-                    >
-                      {group === 0
-                        ? ["优先修复", "建议优化", "提示"][x.rank]
-                        : ["", "已通过", "已验证修复", "证据不足"][group]}
-                    </span>
+              {!active ? (
+                <p className="dx-empty">本次没有该类记录</p>
+              ) : (
+                <div className="dx-work" id="dx-work">
+                  <div id="dx-list">
+                    {groups[group].map((x, i) => (
+                      <button
+                        aria-pressed={active === x}
+                        key={x.key + i}
+                        onClick={() => {
+                          pick(i);
+                          select(-1);
+                        }}
+                      >
+                        <span
+                          className="dx-tag"
+                          data-tone={group === 0 ? x.rank : group === 3 ? 4 : 3}
+                        >
+                          {group === 0
+                            ? ["优先修复", "建议优化", "提示"][x.rank]
+                            : ["", "已通过", "已修复", "待核实"][group]}
+                        </span>
+                        <span>
+                          <small>{x.area}</small>
+                          {x.title}
+                        </span>
+                        <small>
+                          {latest && group === 0 ? status(x) : ""} ›
+                        </small>
+                      </button>
+                    ))}
                   </div>
-                  <p>{x.note}</p>
-                  {group === 0 && (
-                    <>
-                      <p>
-                        <b>建议操作　</b>
-                        {x.fix || "请根据上方证据核对页面内容，修改后复检。"}
-                      </p>
-                      {latest && (
-                        <label>
-                          整改进度　
-                          <select
-                            className={control}
-                            value={status(x)}
-                            onChange={(e) => {
-                              const v = e.target.value as Mark["state"];
-                              void run(() => mark(x.key, v));
-                            }}
-                          >
-                            {status(x) === "仍需整改" && (
-                              <option disabled>仍需整改</option>
-                            )}
-                            <option>待整改</option>
-                            <option>整改中</option>
-                            <option>待复检</option>
-                          </select>
-                        </label>
-                      )}
-                    </>
-                  )}
-                  {group === 0 && x.index >= 0 && (
-                    <button
-                      className={control}
-                      onClick={() => {
-                        select(x.index);
-                        document
-                          .getElementById("audit-source")
-                          ?.scrollIntoView();
-                      }}
-                    >
-                      查看页面证据
-                    </button>
-                  )}
-                </article>
-              ))}
+                  <article key={active.key}>
+                    <small>
+                      {active.area}　 /　{groups[group].indexOf(active) + 1} of{" "}
+                      {groups[group].length}
+                    </small>
+                    <h2>{active.title}</h2>
+                    <b>
+                      {group === 1
+                        ? "通过依据"
+                        : group === 2
+                          ? "上次检测记录"
+                          : "检测依据"}
+                    </b>
+                    <p>{active.note || "暂无更多说明"}</p>
+                    {group === 0 && (
+                      <>
+                        <div className="dx-fix">
+                          <b>建议操作</b>
+                          <p>{active.fix || "请核对页面证据，修改后复检。"}</p>
+                        </div>
+                        {latest && (
+                          <label>
+                            整改进度　
+                            <select
+                              className={control}
+                              value={status(active)}
+                              onChange={(e) => {
+                                const v = e.target.value as Mark["state"];
+                                void run(() => mark(active.key, v));
+                              }}
+                            >
+                              {status(active) === "仍需整改" && (
+                                <option disabled>仍需整改</option>
+                              )}
+                              <option>待整改</option>
+                              <option>整改中</option>
+                              <option>待复检</option>
+                            </select>
+                          </label>
+                        )}
+                        {latest && (
+                          <small>
+                            修改网站后点击复检，手动标记不改变评分。
+                          </small>
+                        )}
+                      </>
+                    )}
+                    {issue && (
+                      <button
+                        className={control}
+                        onClick={() => {
+                          select(active.index);
+                          document
+                            .getElementById("audit-source")
+                            ?.scrollIntoView({ block: "nearest" });
+                        }}
+                      >
+                        查看页面证据 ↓
+                      </button>
+                    )}
+                  </article>
+                </div>
+              )}
               <details id="audit-source" open={index >= 0}>
                 <summary>页面预览与源码</summary>
                 <div className="grid gap-3 lg:grid-cols-2">
@@ -549,7 +680,7 @@ export function Workbench({
                   </section>
                 ))}
               </details>
-              <div className="flex flex-wrap gap-2">
+              <div className="dx-actions">
                 <button className={control} onClick={() => save(true)}>
                   导出 Markdown
                 </button>
