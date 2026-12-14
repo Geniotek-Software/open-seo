@@ -3517,7 +3517,7 @@ async function handleLlm(request, env2) {
 }
 __name(handleLlm, "handleLlm");
 export {
-  handlePage, handleSite, handleLlm, decodeB64url,
+  handlePage, handleSite, handleLlm, handleCheckUrls, decodeB64url,
   index_default as default
 };
 export {

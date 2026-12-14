@@ -19,7 +19,7 @@ import {
 import { parseBacklinkTable, analyzeBacklinks } from "./engine/backlinks.js";
 
 export async function report(entry, raw, previous) {
-  const { meta, html, site } = JSON.parse(raw);
+  const { meta, html, site, urlChecks, expectedUrls } = JSON.parse(raw);
   const doc = parseHtml(html);
   const ctx = {
     inputUrl: entry.url,
@@ -27,7 +27,8 @@ export async function report(entry, raw, previous) {
     page: { ...meta, html },
     doc,
     site,
-    urlChecks: null,
+    urlChecks,
+    expectedUrls,
     fetchedAt: meta.fetchedAt,
     maxRedirects: 10,
   };
@@ -45,6 +46,7 @@ export async function report(entry, raw, previous) {
     previous && previous.url === entry.url && previous.device === entry.device
       ? diffIssues(previous.issues, issues, {
           collectFailed: meta.truncated || meta.status !== 200,
+          resources: verification.resources,
           ruleCoverage: new Set(
             Object.keys(verification.rules).filter(
               (k) => verification.rules[k] === "complete",

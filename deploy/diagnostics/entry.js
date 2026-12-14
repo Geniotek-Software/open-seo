@@ -1,4 +1,46 @@
-import { handlePage, handleSite, handleLlm, decodeB64url } from "./worker.js";
+import {
+  handlePage,
+  handleSite,
+  handleLlm,
+  handleCheckUrls,
+  decodeB64url,
+} from "./worker.js";
+
+async function sampleLinks(html, finalUrl, env) {
+  const origin = new URL(finalUrl).origin;
+  const urls = new Set();
+  const collect = {
+    element(el) {
+      if (urls.size >= 14) return;
+      const href = el.getAttribute("href");
+      if (!href || href.startsWith("#") || !URL.canParse(href, finalUrl))
+        return;
+      const target = new URL(href, finalUrl);
+      target.hash = "";
+      if (
+        target.origin === origin &&
+        target.href !== finalUrl &&
+        !target.username &&
+        !target.password
+      )
+        urls.add(target.href);
+    },
+  };
+  await new HTMLRewriter()
+    .on('link[rel="canonical"]', collect)
+    .on("a[href]", collect)
+    .transform(new Response(html))
+    .text();
+  const expectedUrls = [...urls];
+  const response = await handleCheckUrls(
+    new Request("https://diagnostics/links", {
+      method: "POST",
+      body: JSON.stringify({ urls: expectedUrls }),
+    }),
+    env,
+  );
+  return { expectedUrls, urlChecks: (await response.json()).results };
+}
 
 // Private binding only. Engine from seo-geo-workbench 56997b3.
 export default {
@@ -29,6 +71,9 @@ export default {
     const site = await handleSite(u, env)
       .then((r) => r.json())
       .catch(() => null);
-    return Response.json({ meta, html, site });
+    const sample = await sampleLinks(html, meta.finalUrl, env).catch(
+      () => ({}),
+    );
+    return Response.json({ meta, html, site, ...sample });
   },
 };
