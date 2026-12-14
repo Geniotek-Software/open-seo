@@ -62,7 +62,7 @@ const projectNavItems = [
   },
   {
     to: "/p/$projectId/audit" as const,
-    label: "SEO / GEO 实时诊断",
+    label: "SEO / GEO Live Audit",
     icon: ClipboardTextIcon,
   },
   {
