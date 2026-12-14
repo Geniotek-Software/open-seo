@@ -1,9 +1,9 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useCallback } from "react";
+import { createFileRoute } from "@tanstack/react-router";
+
 import { z } from "zod";
 import { auditSearchSchema } from "@/types/schemas/audit";
-import { LaunchView } from "@/client/features/audit/launch/LaunchView";
-import { AuditDetail } from "@/client/features/audit/AuditDetail";
+
+import { Workbench } from "@/client/features/audit/workbench/Workbench";
 import { pageHead } from "@/client/lib/pageHead";
 
 // The open issue type (or `page:<url>`) on the report, so a link can share it.
@@ -12,46 +12,18 @@ const searchSchema = auditSearchSchema.extend({
 });
 
 export const Route = createFileRoute("/_app/p/$projectId/audit/")({
-  head: () => pageHead("Site Audit"),
+  head: () => pageHead("SEO / GEO 实时诊断"),
   validateSearch: searchSchema,
   component: SiteAuditPage,
 });
 
 function SiteAuditPage() {
   const { projectId } = Route.useParams();
-  const { auditId, tab, url, issue } = Route.useSearch();
-  const navigate = useNavigate({ from: Route.fullPath });
-
-  const setSearchParams = useCallback(
-    (updates: Record<string, string | undefined>) => {
-      void navigate({
-        search: (prev) => ({ ...prev, ...updates }),
-        replace: true,
-      });
-    },
-    [navigate],
-  );
-
-  if (!auditId) {
-    return (
-      <LaunchView
-        projectId={projectId}
-        initialUrl={url ?? ""}
-        onAuditStarted={(id) =>
-          setSearchParams({ auditId: id, url: undefined, issue: undefined })
-        }
-      />
-    );
-  }
-
   return (
-    <AuditDetail
+    <Workbench
+      key={projectId}
       projectId={projectId}
-      auditId={auditId}
-      tab={tab}
-      issue={issue}
-      onTabChange={(nextTab) => setSearchParams({ tab: nextTab })}
-      onIssueChange={(next) => setSearchParams({ issue: next })}
+      initialUrl={Route.useSearch().url ?? ""}
     />
   );
 }

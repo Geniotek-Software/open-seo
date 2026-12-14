@@ -54,7 +54,67 @@ export async function report(entry, raw, previous) {
           ),
         })
       : null;
+  const sorted = sortIssues(issues);
+  const checks = sorted.map((x, index) => ({
+    key: "seo:" + x.issueKey,
+    index,
+    area: "SEO",
+    title: x.title,
+    note: x.evidence,
+    fix: x.fix,
+    rank:
+      x.confidence === "insufficient"
+        ? 4
+        : ({ blocking: 0, warning: 1, info: 2, passed: 3 }[x.severity] ?? 4),
+  }));
+  for (const d of geo.dimensions)
+    for (const x of d.items) {
+      checks.push({
+        key: "geo:" + d.id + ":" + x.id,
+        index: -1,
+        area: "GEO · " + d.zh,
+        title: x.title,
+        note: x.note,
+        fix: x.fix,
+        rank: { fail: 0, warn: 1, pass: 3 }[x.status] ?? 4,
+      });
+    }
+  checks.sort((a, b) => a.rank - b.rank);
+  const valid =
+    meta.status === 200 &&
+    !meta.truncated &&
+    meta.isHtml !== false &&
+    doc.textLength > 0;
+  const resolved = [];
+  const blocked = [];
+  const added = [];
+  if (diff) {
+    const old = previous.checks.filter((x) => x.rank < 3);
+    const current = new Map(checks.map((x) => [x.key, x]));
+    for (const x of old) {
+      const next = current.get(x.key);
+      if (next?.rank < 3) continue;
+      const verified =
+        x.index < 0
+          ? next?.rank === 3
+          : diff.resolved.some((i) => "seo:" + i.issueKey === x.key) ||
+            (next?.rank === 3 &&
+              verification.rules[previous.issues[x.index].ruleId] ===
+                "complete");
+      if (valid && previous.valid && verified) resolved.push(x);
+      else blocked.push(x);
+    }
+    if (valid && previous.valid)
+      added.push(
+        ...checks.filter(
+          (x) => x.rank < 3 && !old.some((y) => y.key === x.key),
+        ),
+      );
+  }
   return {
+    valid,
+    checks,
+    progress: { resolved, blocked, added },
     ...entry,
     meta,
     html,
@@ -63,7 +123,7 @@ export async function report(entry, raw, previous) {
     seo,
     summary,
     diff,
-    issues: sortIssues(issues),
+    issues: sorted,
     ruleErrors,
     links: pickNavLinks(doc, meta.finalUrl).links,
     markdown: () =>

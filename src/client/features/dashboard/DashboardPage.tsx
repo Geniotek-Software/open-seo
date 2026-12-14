@@ -4,7 +4,7 @@ import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { WarningIcon, LinkIcon, GearSixIcon } from "@phosphor-icons/react";
 import type { z } from "zod";
-import { AuditStatus } from "@/shared/audit-status";
+import { diagnostics } from "@/serverFunctions/diagnostics";
 import { usesBetterAuthClient } from "@/lib/auth-mode";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import {
@@ -14,10 +14,7 @@ import {
   useLozenge,
 } from "@/client/components/optic";
 import type { dashboardSiteTabSchema } from "@/types/schemas/dashboard";
-import {
-  getDashboardActivation,
-  getDashboardOverview,
-} from "@/serverFunctions/dashboard";
+import { getDashboardActivation } from "@/serverFunctions/dashboard";
 import { DashboardOnboarding } from "./DashboardOnboarding";
 import { isAgentConnected } from "./dashboardSteps";
 import {
@@ -28,7 +25,7 @@ import { WorkspaceMergeBanner } from "./WorkspaceMergeBanner";
 import { SearchPanel } from "./SearchPanel";
 import { Ga4Card } from "./Ga4Card";
 import { RankingsPanel, rankSummariesQueryOptions } from "./RankingsPanel";
-import { SiteHealthPanel } from "./SiteHealthPanel";
+
 import { DashboardLinkActivity } from "./DashboardLinkActivity";
 import { DashboardKeywords } from "./DashboardKeywords";
 import { DashboardBacklinks } from "./DashboardBacklinks";
@@ -64,11 +61,41 @@ export function DashboardPage({
     refetchOnMount: "always",
     refetchOnWindowFocus: "always",
   });
-  const overviewQuery = useQuery({
-    queryKey: ["dashboardOverview", projectId],
-    queryFn: () => getDashboardOverview({ data: { projectId } }),
-    refetchInterval: (query) =>
-      query.state.data?.audit?.status === AuditStatus.Running ? 3000 : false,
+  const summary = useQuery({
+    queryKey: ["diagnostic-summary", projectId],
+    enabled: tab === "overview",
+    refetchOnMount: "always",
+    queryFn: async () => {
+      const { entries } = JSON.parse(
+        await diagnostics({
+          data: { projectId, action: "history", device: "desktop" },
+        }),
+      );
+      const entry =
+        entries.find(
+          (e: { url: string; device: string }) =>
+            new URL(e.url).pathname === "/" && e.device === "desktop",
+        ) ?? entries[0];
+      if (!entry) return null;
+      const { report } = await import("../audit/workbench/report.js");
+      const result = await report(
+        entry,
+        await diagnostics({
+          data: {
+            projectId,
+            device: entry.device,
+            action: "read",
+            id: entry.id,
+          },
+        }),
+        null,
+      );
+      return {
+        entry,
+        seo: result.valid ? result.seo?.total : null,
+        geo: result.valid ? result.geo.total : null,
+      };
+    },
   });
   const rankSummariesQuery = useQuery({
     ...rankSummariesQueryOptions(projectId),
@@ -76,7 +103,6 @@ export function DashboardPage({
   });
 
   const activation = activationQuery.data;
-  const overview = overviewQuery.data;
 
   if (activationQuery.isError && !activation) {
     return (
@@ -107,16 +133,7 @@ export function DashboardPage({
     );
   }
 
-  // Wait for the overview too: rendering panels from `overview === undefined`
-  // flashes their empty states once the real data lands. An overview error
-  // falls through so the page still loads, with the error in the site health
-  // panel. The tracker list decides whether Rankings takes a cell, so the
-  // overview waits for it rather than reflowing when it lands.
-  if (
-    !activation ||
-    overviewQuery.isPending ||
-    (tab === "overview" && rankSummariesQuery.isPending)
-  ) {
+  if (!activation || (tab === "overview" && rankSummariesQuery.isPending)) {
     return <DashboardSkeleton tab={tab} />;
   }
 
@@ -176,7 +193,7 @@ export function DashboardPage({
           <DashboardOnboarding
             key={projectId}
             projectId={projectId}
-            activation={activation}
+            activation={{ ...activation, hasAudit: !!summary.data }}
           />
           {/* One fixed order for every project, so connecting or scanning
               fills a panel in place. Only the open view mounts, so the paid
@@ -191,14 +208,37 @@ export function DashboardPage({
               <Ga4Card projectId={projectId} connected={ga4Connected} />
             ) : null}
             <RankingsPanel projectId={projectId} domain={activation.domain} />
-            <SiteHealthPanel
-              projectId={projectId}
-              domain={activation.domain}
-              audit={overview?.audit ?? null}
-              error={overviewQuery.isError ? overviewQuery.error : null}
-              retrying={overviewQuery.isFetching}
-              onRetry={() => void overviewQuery.refetch()}
-            />
+            <section className="o-panel o-thick o-cast p-5 space-y-3">
+              <h2 className="font-semibold">SEO / GEO 实时诊断</h2>
+              {summary.data ? (
+                <>
+                  <p className="break-all">
+                    {summary.data.entry.url} · {summary.data.entry.device}
+                  </p>
+                  <p className="text-xl">
+                    SEO {summary.data.seo ?? "—"} · GEO 准备度{" "}
+                    {summary.data.geo ?? "—"}
+                  </p>
+                  <p>{new Date(summary.data.entry.time).toLocaleString()}</p>
+                </>
+              ) : (
+                <p>
+                  {summary.isPending
+                    ? "正在读取评分…"
+                    : summary.isError
+                      ? "诊断数据暂不可用"
+                      : "还没有检测记录"}
+                </p>
+              )}
+              <Link
+                className="underline"
+                to="/p/$projectId/audit"
+                params={{ projectId }}
+                search={{ tab: "issues" }}
+              >
+                查看诊断和整改进度 →
+              </Link>
+            </section>
             {activation.domain ? (
               <DashboardLinkActivity
                 projectId={projectId}

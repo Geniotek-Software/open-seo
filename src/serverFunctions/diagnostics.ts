@@ -5,7 +5,9 @@ import { z } from "zod";
 
 const input = z.object({
   projectId: z.string().min(1),
-  action: z.enum(["history", "scan", "read", "analysis"]),
+  action: z.enum(["history", "scan", "read", "analysis", "progress", "mark"]),
+  task: z.string().min(1).max(4096).optional(),
+  state: z.enum(["待整改", "整改中", "待复检"]).optional(),
   id: z
     .string()
     .regex(/^\d{13}-[a-f0-9-]{36}$/)
@@ -28,6 +30,32 @@ export const diagnostics = createServerFn({ method: "POST" })
         .map(encodeURIComponent)
         .join(":") +
       ":";
+
+    if (data.action === "progress" || data.action === "mark") {
+      if (!data.url) throw Error("缺少页面地址");
+      const hash = async (s: string) =>
+        Array.from(
+          new Uint8Array(
+            await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)),
+          ),
+          (n) => n.toString(16).padStart(2, "0"),
+        ).join("");
+      const scope =
+        "tasks:" + prefix + data.device + ":" + (await hash(data.url)) + ":";
+      if (data.action === "mark") {
+        if (!data.task || !data.state) throw Error("缺少整改项");
+        const key = await hash(data.task);
+        const event = { task: data.task, state: data.state, time: Date.now() };
+        if (new TextEncoder().encode(JSON.stringify(event)).length > 1000)
+          throw Error("整改项标识过长");
+        await env.KV.put(scope + key, JSON.stringify(event), {
+          metadata: event,
+        });
+        return JSON.stringify(event);
+      }
+      const list = await env.KV.list({ prefix: scope });
+      return JSON.stringify(list.keys.map((k) => k.metadata));
+    }
     if (data.action === "history") {
       const list = await env.KV.list({ prefix, limit: 30 });
       return JSON.stringify({

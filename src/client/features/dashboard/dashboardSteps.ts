@@ -33,7 +33,7 @@ export const setupSteps: {
   },
   {
     id: "audit",
-    label: "Audit your site",
+    label: "SEO / GEO 实时诊断",
     detail: "Crawl for broken links, missing tags, and indexability problems.",
     icon: ClipboardTextIcon,
     skipLabel: "Skip for now",

@@ -38,3 +38,22 @@ test("snapshot, link labels, scores, exports and same device comparison", async 
   );
   expect("totals" in gsc && gsc.totals.clicks).toBe(2);
 });
+
+test("repairs are verified only on complete captures of the same device", async () => {
+  const before = await report(entry, capture("<body>Content</body>"), null);
+  const fixed = capture(
+    "<head><title>Better page title for the project</title></head><body><h1>Content</h1></body>",
+  );
+  const after = await report(entry, fixed, before);
+  expect(after.progress.resolved.length).toBeGreaterThan(0);
+  expect(after.checks.some((x: { rank: number }) => x.rank === 3)).toBe(true);
+  const partial = JSON.parse(fixed);
+  partial.meta.truncated = true;
+  const uncertain = await report(entry, JSON.stringify(partial), before);
+  expect(uncertain.progress.resolved).toHaveLength(0);
+  expect(uncertain.progress.blocked.length).toBeGreaterThan(0);
+  expect(
+    (await report({ ...entry, device: "mobile" }, fixed, before)).progress
+      .resolved,
+  ).toHaveLength(0);
+});

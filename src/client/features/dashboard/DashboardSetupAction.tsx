@@ -85,11 +85,11 @@ export function DashboardSetupAction({
   if (step === "audit")
     return (
       <StepInputForm
-        description="Crawl your site to find broken links, missing tags, and pages search engines can’t index. You can adjust the crawl size before it starts."
+        description="查看页面评分、整改建议和复检进度。"
         label="Site URL"
         placeholder="https://example.com"
         defaultValue={domain ? `https://${domain}` : ""}
-        submitLabel="Set up audit"
+        submitLabel="进入实时诊断"
         validate={validateDomain}
         onSubmit={(value) => {
           onComplete();
