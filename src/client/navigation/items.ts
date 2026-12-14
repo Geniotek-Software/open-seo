@@ -3,6 +3,7 @@ import {
   TerminalWindowIcon,
   BrainIcon,
   ChartLineIcon,
+  FireIcon,
   ClipboardTextIcon,
   FileTextIcon,
   GlobeIcon,
@@ -65,6 +66,7 @@ const projectNavItems = [
     label: "SEO / GEO Live Audit",
     icon: ClipboardTextIcon,
   },
+  { to: "/p/$projectId/heatmaps" as const, label: "Heatmaps", icon: FireIcon },
   {
     to: "/p/$projectId/ai-visibility" as const,
     label: "Prompt Tracking",
@@ -154,6 +156,7 @@ export function getProjectNavGroups(projectId: string) {
         byPath("/p/$projectId/local-seo"),
         byPath("/p/$projectId/saved"),
         byPath("/p/$projectId/audit"),
+        byPath("/p/$projectId/heatmaps"),
       ],
     },
     {

@@ -682,7 +682,9 @@ export default Alchemy.Stack(
         // Service binding to the audit worker's AuditEngine entrypoint (cancel
         // and account deletion's scratchpad wipe; env key = binding name).
         AUDIT_ENGINE: auditWorker,
-        ...(diagnostics ? { DIAGNOSTICS: diagnostics } : {}),
+        ...(diagnostics
+          ? { DIAGNOSTICS: diagnostics, BROWSER: Cloudflare.Browser() }
+          : {}),
 
         // Per-user throttle for /mcp API-key auth (see
         // src/server/mcp/api-key-auth.ts). Only this stack declares the
