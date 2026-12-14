@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import { Workbench } from "../workbench/Workbench";
 import {
   ConfirmAction,
   fmtInt,
@@ -51,6 +52,7 @@ export function LaunchView({
         }
         band={<LaunchBar controller={controller} inputRef={inputRef} />}
       >
+        <Workbench key={projectId} projectId={projectId} initialUrl={initialUrl} />
         <AuditsPanel
           projectId={projectId}
           historyQuery={controller.historyQuery}

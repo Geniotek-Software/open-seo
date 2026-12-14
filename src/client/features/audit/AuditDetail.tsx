@@ -10,6 +10,7 @@ import {
 } from "@/client/components/optic";
 import { getAuditSummary, getAuditStatus } from "@/serverFunctions/audit";
 import { RunningView } from "@/client/features/audit/RunningView";
+import { Workbench } from "./workbench/Workbench";
 import { ResultsView } from "@/client/features/audit/results/ResultsView";
 import { useRerunAudit } from "@/client/features/audit/results/useRerunAudit";
 import type { AuditResultsData } from "@/client/features/audit/results/types";
@@ -204,15 +205,26 @@ function Body({
     return <FailedEmpty projectId={projectId} data={data} status={status} />;
   }
   return (
-    <ResultsView
-      projectId={projectId}
-      data={data}
-      tab={tab}
-      issue={issue}
-      onTabChange={onTabChange}
-      onIssueChange={onIssueChange}
-      stoppedEarly={isFailed}
-    />
+    <>
+      <Workbench
+        key={projectId + data.audit.id + (issue ?? "")}
+        projectId={projectId}
+        initialUrl={
+          issue?.startsWith("page:") && issue.length > 5
+            ? issue.slice(5)
+            : data.audit.startUrl
+        }
+      />
+      <ResultsView
+        projectId={projectId}
+        data={data}
+        tab={tab}
+        issue={issue}
+        onTabChange={onTabChange}
+        onIssueChange={onIssueChange}
+        stoppedEarly={isFailed}
+      />
+    </>
   );
 }
 

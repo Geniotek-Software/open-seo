@@ -752,6 +752,18 @@ export default Alchemy.Stack(
     if (prod) {
       yield* app.bind("hyperdrive", hyperdriveBinding(hyperdriveId));
     }
+    if (stage === "selfhost") {
+      yield* app.bind("diagnostics", {
+        bindings: [
+          {
+            type: "service" as const,
+            name: "DIAGNOSTICS",
+            service: "seo-geo-workbench",
+            entrypoint: "Diagnostics",
+          },
+        ],
+      });
+    }
 
     return { url: app.url.as<string>() };
   }),
