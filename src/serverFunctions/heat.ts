@@ -64,11 +64,6 @@ export const heat = createServerFn({ method: "POST" })
     const first = await db
       .prepare("SELECT min(at) AS start FROM geniotek_heat_v1")
       .first<number>("start");
-    const paths = await db
-      .prepare(
-        "SELECT DISTINCT path FROM geniotek_heat_v1 ORDER BY path LIMIT 200",
-      )
-      .all<{ path: string }>();
     const end = first ? first + period : Date.now();
     const from =
       data.days === 30
@@ -83,7 +78,6 @@ export const heat = createServerFn({ method: "POST" })
     return JSON.stringify({
       first,
       end,
-      paths: paths.results.map((x) => x.path),
       limited: rows.results.length > 1000,
       views: rows.results.slice(0, 1000).map((x) => JSON.parse(x.data)),
     });

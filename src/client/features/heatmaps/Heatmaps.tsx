@@ -6,10 +6,32 @@ import { stats } from "./stats";
 import "./heat.css";
 type Data = {
   views: View[];
-  paths: string[];
   limited: boolean;
   first: number | null;
   end: number;
+};
+const navigationPages = {
+  首页及一级导航: [
+    "/",
+    "/service",
+    "/project",
+    "/about",
+    "/academy",
+    "/partnership",
+  ],
+  Services: [
+    "/service/pricing",
+    "/service/product-sourcing",
+    "/service/manufacturing-sourcing",
+    "/service/product-launch",
+    "/service/launch-scale-support",
+    "/service/factory-audit",
+  ],
+  Resources: ["/hardware-guide"],
+  Partnership: [
+    "/partnership/design-studio",
+    "/partnership/preferred-manufacturing-network",
+  ],
 };
 const modes = ["点击热图", "滚动深度", "区域曝光"];
 const date = (n: number) => new Date(n).toLocaleString();
@@ -52,18 +74,6 @@ export function Heatmaps({ projectId }: { projectId: string }) {
     d?.views ?? [],
     layout,
   );
-  const paths = Array.from(
-    new Set([
-      "/",
-      "/about",
-      "/academy",
-      "/service",
-      "/partnership",
-      "/project",
-      path,
-      ...(d?.paths ?? []),
-    ]),
-  );
   const [ref, setRef] = useState("");
   const metrics = [
     total,
@@ -102,10 +112,14 @@ export function Heatmaps({ projectId }: { projectId: string }) {
             reset();
           }}
         >
-          {paths.map((p) => (
-            <option key={p} value={p}>
-              www.geniotekdev.com{p}
-            </option>
+          {Object.entries(navigationPages).map(([label, paths]) => (
+            <optgroup key={label} label={label}>
+              {paths.map((p) => (
+                <option key={p} value={p}>
+                  www.geniotekdev.com{p}
+                </option>
+              ))}
+            </optgroup>
           ))}
         </select>
         <select
