@@ -44,6 +44,79 @@ const TABS: { value: Tab; label: string }[] = [
  * steps lead while any remain; then one panel per source in a fixed order, so
  * connecting a source fills its panel in place.
  */
+function DashboardScore({
+  label,
+  score,
+}: {
+  label: string;
+  score: number | null | undefined;
+}) {
+  const color =
+    score == null
+      ? "none"
+      : score >= 80
+        ? "var(--o-good)"
+        : score >= 60
+          ? "var(--o-warn)"
+          : "var(--o-bad)";
+  return (
+    <figure className="flex min-w-0 flex-col items-center gap-2">
+      <svg
+        viewBox="0 0 120 120"
+        width="132"
+        style={{ maxWidth: "100%", height: "auto" }}
+        role="img"
+        aria-label={
+          label + " " + (score == null ? "暂无评分" : score + " / 100")
+        }
+      >
+        <circle
+          cx="60"
+          cy="60"
+          r="53"
+          fill="none"
+          stroke="var(--o-line)"
+          strokeWidth="9"
+        />
+        {score != null && score > 0 && (
+          <circle
+            cx="60"
+            cy="60"
+            r="53"
+            fill="none"
+            stroke={color}
+            strokeWidth="9"
+            strokeLinecap="round"
+            pathLength="100"
+            strokeDasharray={score + " 100"}
+            transform="rotate(-90 60 60)"
+          />
+        )}
+        <text
+          x="60"
+          y="67"
+          textAnchor="middle"
+          fill="currentColor"
+          fontSize="36"
+          fontWeight="700"
+        >
+          {score ?? "—"}
+        </text>
+        <text
+          x="60"
+          y="86"
+          textAnchor="middle"
+          fill="var(--o-ink-3)"
+          fontSize="12"
+        >
+          / 100
+        </text>
+      </svg>
+      <figcaption className="text-sm font-semibold">{label}</figcaption>
+    </figure>
+  );
+}
+
 export function DashboardPage({
   projectId,
   tab = "overview",
@@ -208,18 +281,38 @@ export function DashboardPage({
               <Ga4Card projectId={projectId} connected={ga4Connected} />
             ) : null}
             <RankingsPanel projectId={projectId} domain={activation.domain} />
-            <section className="o-panel o-thick o-cast p-5 space-y-3">
-              <h2 className="font-semibold">SEO / GEO 实时诊断</h2>
+            <section className="o-panel o-thick o-cast flex min-w-0 flex-col gap-3 p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-sm font-semibold">SEO / GEO 实时诊断</h2>
+                <Link
+                  className="hover:underline"
+                  to="/p/$projectId/audit"
+                  params={{ projectId }}
+                  search={{ tab: "issues" }}
+                >
+                  查看诊断和整改进度 →
+                </Link>
+              </div>
               {summary.data ? (
                 <>
-                  <p className="break-all">
-                    {summary.data.entry.url} · {summary.data.entry.device}
-                  </p>
-                  <p className="text-xl">
-                    SEO {summary.data.seo ?? "—"} · GEO 准备度{" "}
-                    {summary.data.geo ?? "—"}
-                  </p>
-                  <p>{new Date(summary.data.entry.time).toLocaleString()}</p>
+                  <div className="grid flex-1 grid-cols-2 items-center gap-4 py-2">
+                    <DashboardScore label="SEO 评分" score={summary.data.seo} />
+                    <DashboardScore
+                      label="GEO 引用准备度"
+                      score={summary.data.geo}
+                    />
+                  </div>
+                  <div
+                    className="flex flex-wrap justify-between gap-2 text-xs"
+                    style={{ color: "var(--o-ink-3)" }}
+                  >
+                    <span className="break-all">
+                      {summary.data.entry.url} · {summary.data.entry.device}
+                    </span>
+                    <span>
+                      {new Date(summary.data.entry.time).toLocaleString()}
+                    </span>
+                  </div>
                 </>
               ) : (
                 <p>
@@ -230,14 +323,6 @@ export function DashboardPage({
                       : "还没有检测记录"}
                 </p>
               )}
-              <Link
-                className="underline"
-                to="/p/$projectId/audit"
-                params={{ projectId }}
-                search={{ tab: "issues" }}
-              >
-                查看诊断和整改进度 →
-              </Link>
             </section>
             {activation.domain ? (
               <DashboardLinkActivity
