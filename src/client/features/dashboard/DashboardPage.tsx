@@ -67,7 +67,9 @@ function DashboardScore({
         style={{ maxWidth: "100%", height: "auto" }}
         role="img"
         aria-label={
-          label + " " + (score == null ? "暂无评分" : score + " / 100")
+          label +
+          " " +
+          (score == null ? "No score available" : score + " / 100")
         }
       >
         <circle
@@ -283,22 +285,25 @@ export function DashboardPage({
             <RankingsPanel projectId={projectId} domain={activation.domain} />
             <section className="o-panel o-thick o-cast flex min-w-0 flex-col gap-3 p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-sm font-semibold">SEO / GEO 实时诊断</h2>
+                <h2 className="text-sm font-semibold">SEO / GEO Live Audit</h2>
                 <Link
                   className="hover:underline"
                   to="/p/$projectId/audit"
                   params={{ projectId }}
                   search={{ tab: "issues" }}
                 >
-                  查看诊断和整改进度 →
+                  View audit and fix progress →
                 </Link>
               </div>
               {summary.data ? (
                 <>
                   <div className="grid flex-1 grid-cols-2 items-center gap-4 py-2">
-                    <DashboardScore label="SEO 评分" score={summary.data.seo} />
                     <DashboardScore
-                      label="GEO 引用准备度"
+                      label="SEO Score"
+                      score={summary.data.seo}
+                    />
+                    <DashboardScore
+                      label="GEO Citation Readiness"
                       score={summary.data.geo}
                     />
                   </div>
@@ -310,17 +315,19 @@ export function DashboardPage({
                       {summary.data.entry.url} · {summary.data.entry.device}
                     </span>
                     <span>
-                      {new Date(summary.data.entry.time).toLocaleString()}
+                      {new Date(summary.data.entry.time).toLocaleString(
+                        "en-US",
+                      )}
                     </span>
                   </div>
                 </>
               ) : (
                 <p>
                   {summary.isPending
-                    ? "正在读取评分…"
+                    ? "Loading scores…"
                     : summary.isError
-                      ? "诊断数据暂不可用"
-                      : "还没有检测记录"}
+                      ? "Audit data is temporarily unavailable."
+                      : "No audits yet."}
                 </p>
               )}
             </section>
