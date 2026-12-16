@@ -27,14 +27,22 @@
     if (!view || !dirty || !permit() || sent >= 25) return;
     dirty = false;
     sent++;
+    const pending = view;
     fetch(endpoint, {
       method: "POST",
       credentials: "omit",
       keepalive: true,
       referrerPolicy: "no-referrer",
-      mode: "no-cors",
+      mode: "cors",
       body: JSON.stringify(view),
-    }).catch(() => {});
+    })
+      .then((response) => {
+        if (response.status >= 500 || response.status === 429)
+          throw Error("retry");
+      })
+      .catch(() => {
+        if (pending === view && permit()) dirty = true;
+      });
   }
   function reset() {
     flush();
@@ -146,7 +154,7 @@
         view.points.length >= 100 ||
         !(e.target instanceof Element) ||
         e.target.closest(
-          "form,input,textarea,select,[contenteditable],[data-private],iframe",
+          "#geniotek-heat-settings,form,input,textarea,select,[contenteditable],[data-private],iframe",
         ) ||
         e.detail === 0
       )

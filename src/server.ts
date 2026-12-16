@@ -213,7 +213,11 @@ async function handleAppRequest(
   setRuntimeAuthMode(env.AUTH_MODE);
   const publicRequest = requestWithPublicOrigin(request);
   const pathname = new URL(publicRequest.url).pathname;
-  if (pathname === "/api/heat" && env.BROWSER && env.DB)
+  if (
+    (pathname === "/api/heat" || pathname === "/api/heat-check") &&
+    env.BROWSER &&
+    env.DB
+  )
     return (await import("./server/heat")).heatRequest(publicRequest, env.DB);
   ctx.waitUntil(maybeSendSelfHostHeartbeat(pathname));
 
