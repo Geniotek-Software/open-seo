@@ -1,5 +1,5 @@
 /* MetriBee instrument-panel palette */
-:root{color-scheme:dark;--canvas:#141414;--surface:#1b1b1b;--border:#343434;--ink:#fafafa;--muted:#aaa;--blue:#b3bfff}
+:root:not(.light){color-scheme:dark;--canvas:#141414;--surface:#1b1b1b;--border:#343434;--ink:#fafafa;--muted:#aaa;--blue:#b3bfff}
 .top,.rail,.chart-card,.bar-card,.sources,.source-panel,.tooltip{background:var(--surface);border-color:var(--border);border-radius:5px}
 .top{position:sticky;top:0;z-index:3}.top-inner{width:auto;margin:0 24px;height:56px}
 .brandmark{background:#facc15;border-radius:5px}.brandmark svg{stroke:#171717}

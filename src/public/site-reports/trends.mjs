@@ -523,6 +523,7 @@ function pageCurveChoices(path){
  return [new Option('全部页面','',!path,!path),...[...primaryPages].map(([value,label])=>new Option(label,value,value===path,value===path))];
 }
 let selectedNavPage='/';
+const expandedReleases=new Set();
 let releaseLog=null,releasePending=null;
 function requestPageReleases(){
  if(!releasePending)releasePending=readReport('/api/page-releases',{credentials:'same-origin',cache:'no-store',redirect:'error'})
@@ -638,6 +639,15 @@ function mainPageChart(){
     row.changes.map(change=>'<li><time>'+escapeHTML(releaseLabel(row.date,change))+'</time> · '+escapeHTML(change.title)+
      (change.note?'<p>'+escapeHTML(change.note)+'</p>':'')+'</li>').join('')+'</ul></li>').join('')+
    '</ul></details>':'';
+  const details=el('pageReleaseLegend').querySelector('details');
+  if(details){
+   details.open=expandedReleases.has(path);
+   details.ontoggle=()=>{
+    if(!details.isConnected)return;
+    if(details.open)expandedReleases.add(path);
+    else expandedReleases.delete(path);
+   };
+  }
   if(pending)pending.then(pages=>{
    if(releasePending!==pending)return;
    releaseLog=pages;

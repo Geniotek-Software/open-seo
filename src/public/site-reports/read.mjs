@@ -20,8 +20,5 @@ if (["traffic", "pages", "acquisition"].includes(query.get("group")) || query.ge
   document.documentElement.classList.add("integrated");
   const sources = document.querySelector(".sources");
   sources.querySelector("summary").after(document.getElementById("source-panel"));
-  const syncTheme=()=>document.documentElement.classList.toggle("light",parent.document.documentElement.dataset.theme!=="openseo-dark");
-  syncTheme();
-  new MutationObserver(syncTheme).observe(parent.document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
   new ResizeObserver(()=>parent.postMessage({kind:"report-size",height:Math.ceil(document.body.getBoundingClientRect().height)+3},location.origin)).observe(document.body);
 }

@@ -93,7 +93,7 @@ export function Report({
         <iframe
           ref={ref}
           title={title ?? tabs[view ?? "search"][1]}
-          className="block w-full border-0"
+          className="block w-full border-0 bg-white [color-scheme:only_light]"
           style={
             source
               ? { height }
