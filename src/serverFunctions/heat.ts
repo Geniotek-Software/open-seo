@@ -15,7 +15,6 @@ export const heat = createServerFn({ method: "POST" })
       device: z.enum(["desktop", "mobile"]),
       days: z.union([z.literal(1), z.literal(7), z.literal(30)]),
       image: z.boolean().optional(),
-      verify: z.boolean().optional(),
     }),
   )
   .handler(async ({ context, data }) => {
@@ -65,27 +64,6 @@ export const heat = createServerFn({ method: "POST" })
     const first = await db
       .prepare("SELECT min(at) AS start FROM geniotek_heat_v1")
       .first<number>("start");
-    if (data.verify) {
-      const total = await db
-        .prepare("SELECT COUNT(*) AS n FROM geniotek_heat_v1")
-        .first<number>("n");
-      const exists = await db
-        .prepare(
-          "SELECT name FROM sqlite_master WHERE name='geniotek_heat_check_16'",
-        )
-        .first();
-      const sample = exists
-        ? await db
-            .prepare("SELECT data FROM geniotek_heat_check_16 LIMIT 1")
-            .first<string>("data")
-        : null;
-      return JSON.stringify({
-        first,
-        total,
-        views: sample ? [JSON.parse(sample)] : [],
-        limited: false,
-      });
-    }
     const end = first ? first + period : Date.now();
     const from =
       data.days === 30

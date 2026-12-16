@@ -109,8 +109,9 @@
           (el, i, a) => !a.some((other) => other !== el && el.contains(other)),
         )
         .slice(0, 40);
-      if (!view.areas.length && regions.length)
-        view.areas = regions.map((el, i) => {
+      if (regions.length) {
+        dirty = true;
+        view.areas = regions.map((el) => {
           const b = el.getBoundingClientRect();
           const name = el.getAttribute("data-framer-name") || el.tagName;
           return {
@@ -120,6 +121,7 @@
             seen: false,
           };
         });
+      }
     }
     regions.forEach((el, i) => {
       const a = view.areas[i];

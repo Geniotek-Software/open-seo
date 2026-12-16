@@ -543,8 +543,6 @@ export default Alchemy.Stack(
     // D1/KV/R2 (and prod Hyperdrive). OAUTH_KV and FLAGS stay
     // app-worker-only.
     const resources = makeResources(stage, databaseProvider !== "postgres");
-    const heatDb =
-      stage === "selfhost" && resources.DB ? yield* resources.DB : undefined;
 
     // Aux worker: the site-audit engine (src/audit-worker.ts) — the
     // SiteAuditWorkflow orchestrator and the per-audit AuditScratchpad DO.
@@ -569,7 +567,7 @@ export default Alchemy.Stack(
         traces: { enabled: wrangler.observability?.traces?.enabled ?? false },
       },
       env: {
-        ...(resources.DB ? { DB: heatDb ?? resources.DB } : {}),
+        ...(resources.DB ? { DB: resources.DB } : {}),
         KV: resources.KV,
         R2: resources.R2,
         // Deliberately NOT ...dataEnv: this worker crawls and parses
@@ -667,7 +665,6 @@ export default Alchemy.Stack(
       crons: wrangler.triggers.crons,
       env: {
         ...resources,
-        ...(heatDb ? { DB: heatDb } : {}),
         ...dataEnv,
         AUTH_MODE: authMode,
         DATABASE_PROVIDER: databaseProvider || "d1",
@@ -778,9 +775,6 @@ export default Alchemy.Stack(
       yield* app.bind("hyperdrive", hyperdriveBinding(hyperdriveId));
     }
 
-    return {
-      url: app.url.as<string>(),
-      ...(heatDb ? { heatDatabase: heatDb.databaseName.as<string>() } : {}),
-    };
+    return { url: app.url.as<string>() };
   }),
 );

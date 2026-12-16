@@ -8,7 +8,6 @@ type Data = {
   views: View[];
   limited: boolean;
   first: number | null;
-  total?: number;
   end: number;
 };
 const navigationPages = {
@@ -43,9 +42,7 @@ export function Heatmaps({ projectId }: { projectId: string }) {
     [mode, change] = useState(0),
     [layout, choose] = useState(""),
     [opacity, fade] = useState(75);
-  const verify =
-    typeof window !== "undefined" && window.location.hash === "#heat-check";
-  const data = { projectId, path, device, days, verify };
+  const data = { projectId, path, device, days };
   const result = useQuery({
     queryKey: ["heat", data],
     queryFn: async () => JSON.parse(String(await heat({ data }))) as Data,
@@ -91,13 +88,6 @@ export function Heatmaps({ projectId }: { projectId: string }) {
   }
   return (
     <section className="hm">
-      {verify && (
-        <p>
-          隔离测试 · 正式样本 {d?.total} · 首条 {d?.first ?? "无"} · 测试点击{" "}
-          {total} · 深度 {views[0]?.depth} · 曝光{" "}
-          {areas.filter((x) => x.seen).length}
-        </p>
-      )}
       <header>
         <div>
           <small>GENIOTEK　 /　 BEHAVIOR</small>

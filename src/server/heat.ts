@@ -82,24 +82,9 @@ export async function heatRequest(req: Request, db: D1Database) {
   if (!parsed.success) return reply(400);
   const v = parsed.data;
   await setup(db);
-  const testing = new URL(req.url).pathname === "/api/heat-check";
-  if (testing && v.id !== "00000000-0000-4000-8000-000000000016")
-    return reply(400);
-  if (!testing && v.id === "00000000-0000-4000-8000-000000000016")
-    return reply(400);
-  const table = testing ? "geniotek_heat_check_16" : "geniotek_heat_v1";
-  if (testing)
-    await db
-      .prepare(
-        "CREATE TABLE IF NOT EXISTS geniotek_heat_check_16 (id TEXT PRIMARY KEY, at INTEGER NOT NULL, path TEXT NOT NULL, device TEXT NOT NULL, data TEXT NOT NULL)",
-      )
-      .run();
   const result = await db
     .prepare(
-      "INSERT INTO geniotek_heat_v1 SELECT ?,?,?,?,? WHERE (SELECT count(*) FROM geniotek_heat_v1)<50000 AND coalesce((SELECT min(at) FROM geniotek_heat_v1),?)+2592000000>? ON CONFLICT(id) DO UPDATE SET data=excluded.data WHERE path=excluded.path AND device=excluded.device AND json_array_length(excluded.data,'$.points')>=json_array_length(data,'$.points') AND json_extract(excluded.data,'$.depth')>=json_extract(data,'$.depth')".replaceAll(
-        "geniotek_heat_v1",
-        table,
-      ),
+      "INSERT INTO geniotek_heat_v1 SELECT ?,?,?,?,? WHERE (SELECT count(*) FROM geniotek_heat_v1)<50000 AND coalesce((SELECT min(at) FROM geniotek_heat_v1),?)+2592000000>? ON CONFLICT(id) DO UPDATE SET data=excluded.data WHERE path=excluded.path AND device=excluded.device AND json_array_length(excluded.data,'$.points')>=json_array_length(data,'$.points') AND json_extract(excluded.data,'$.depth')>=json_extract(data,'$.depth')",
     )
     .bind(
       v.id,
