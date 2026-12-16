@@ -1,0 +1,11 @@
+.workspace{display:block;min-height:0}
+.rail{display:block;padding:8px 16px;border:0;border-bottom:1px solid var(--border)}
+.rail[hidden],.rail>strong,.rail>span{display:none}
+.rail .topics{display:flex;flex-wrap:wrap;gap:6px;overflow:visible}
+.rail .topics button{flex:none}
+#main.wrap{max-width:100%;margin:auto}
+.top .brand{font-size:16px}
+@media(max-width:600px){.rail{padding:6px}.rail .topics button{padding:8px;font-size:13px}}
+.loading-report .workspace,.loading-report .top-status{visibility:hidden}
+.rail .topics{min-height:40px}
+#sourceRows{min-height:72px}

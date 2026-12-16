@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="description" content="Geniotek 官网数据监控：全年趋势、月度和周度对比。使用已授权的数据源或导入历史快照。">
+<title>Geniotek Data Base</title><link rel="stylesheet" href="trends.css"><link rel="stylesheet" href="console.css">
+<link rel="stylesheet" href="embedded.css"></head>
+<body class="loading-report">
+<a class="skip" href="#main">跳到图表</a>
+<header class="top"><div class="wrap top-inner">
+ <svg class="header-wave" viewBox="0 0 360 56" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><g fill="none">
+  <path d="M-16 27 C43 3 99 4 153 17 S245 38 290 21 S355 1 376 6"/>
+  <path d="M-16 31 C43 7 99 8 153 21 S245 42 290 25 S355 5 376 10"/>
+  <path d="M-16 35 C43 11 99 12 153 25 S245 46 290 29 S355 9 376 14"/>
+  <path d="M-16 39 C43 15 99 16 153 29 S245 50 290 33 S355 13 376 18"/>
+  <path d="M-16 43 C43 19 99 20 153 33 S245 54 290 37 S355 17 376 22"/>
+  <path d="M-16 47 C43 23 99 24 153 37 S245 58 290 41 S355 21 376 26"/>
+  <path d="M-16 51 C43 27 99 28 153 41 S245 62 290 45 S355 25 376 30"/>
+ </g></svg>
+ <div class="brand"><span class="brandmark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 17 9 11l4 3 7-8M15 6h5v5"/></svg></span><span>Geniotek Data Base</span></div>
+ <div class="top-status"><button id="language" type="button" lang="en">English</button><span class="host">www.geniotekdev.com</span><span class="demo" id="data-mode">真实数据模式</span></div>
+</div></header>
+<div class="workspace"><aside class="rail"><strong>Geniotek</strong><span>Analytics</span><nav class="topics" id="topics" aria-label="监控领域"></nav></aside><main id="main" class="wrap">
+
+ <div id="dashboard">
+ <section class="intro" aria-labelledby="title">
+  <div class="kicker">GENIOTEK / WEBSITE ANALYTICS</div>
+  <h1 id="title">官网数据趋势</h1>
+  <p>查看全年趋势、月度与周度对比，或单独查看自定义日期。</p>
+ </section>
+ <section class="source-panel" id="source-panel" aria-label="数据来源"><div class="source-rows" id="sourceRows"></div><div class="source-actions"><label class="import-button" for="importFile">导入本机数据</label><input type="file" id="importFile" accept=".json,application/json" class="sr"><button id="refresh" type="button">刷新连接</button></div><p id="importStatus" role="status"></p></section>
+ <div class="controls">
+  <div class="seg" id="modes" aria-label="日期模式">
+   <button type="button" data-mode="year">全年趋势</button><button type="button" data-mode="month">月度对比</button><button type="button" data-mode="week">周度对比</button><button type="button" data-mode="custom">自定义</button>
+  </div>
+  <div class="date-picker" id="presetPicker"><label for="period">选择周期</label><select id="period"></select></div>
+ </div>
+ <form id="customPicker" class="custom-picker" hidden novalidate>
+  <label for="customStart">开始日期<input type="date" id="customStart" required></label>
+  <label for="customEnd">结束日期<input type="date" id="customEnd" required></label>
+  <button type="submit">应用日期</button>
+  <p id="customError" role="alert" hidden></p>
+ </form>
+ <p id="range" class="range-note" aria-live="polite"></p>
+
+ <div class="chart-section">
+  <div class="section-heading"><div><h2>指标趋势</h2><p id="scope"></p></div><select id="metric" aria-label="选择趋势指标"></select></div>
+
+  <div id="clarityOriginal" class="clarity-original" hidden>
+   <a href="https://clarity.microsoft.com/projects/view/w15xcj2p2y/dashboard" target="_blank" rel="noopener noreferrer">打开 Clarity 项目后台</a>
+   <span>在新标签页查看原始数据和热图。日期与页面请在 Clarity 中筛选。</span>
+  </div>
+  <div class="chart-card">
+  <form id="pageFilter" class="custom-picker" hidden><label for="pagePath">筛选页面<input id="pagePath" type="text" list="pageOptions" maxlength="250" placeholder="/service"></label><datalist id="pageOptions"></datalist><button type="submit">应用</button><button type="button" id="clearPage">清除筛选</button><output id="selectedPage" aria-live="polite"></output></form>
+   <div id="comparison" class="comparison"></div>
+   <div id="chart"></div>
+   <p id="acqNav" class="range-note" hidden><button id="acqToggle" type="button" class="linked-item"></button></p>
+  </div>
+ </div>
+ <section class="breakdown-section" aria-labelledby="details"><div class="section-heading"><div><h2 id="details">本期分布</h2><p id="detailScope"></p></div></div><div class="breakdowns" id="breakdowns"></div></section>
+ <details class="sources">
+  <summary>数据来源与更新</summary>
+  <p><strong>取数说明</strong></p>
+  <ul>
+   <li><strong>Google Analytics 4</strong> 提供访问次数、访客数、流量渠道和页面表现。</li>
+   <li><strong>Google Search Console</strong> 提供 Google 搜索的曝光、点击和排名。</li>
+   <li><strong>Microsoft Clarity</strong> 提供页面点击、滚动和停留的热图数据。</li>
+  </ul>
+  <p><strong>维护说明</strong></p>
+  <p>Dot 设置的自动任务每周一 22:00（北京时间）从上述来源获取上一周的数据，并将核实后的结果保存到云端。打开看板时会读取最近一次保存的数据。暂时取不到的数据会留空，待补齐后更新。</p>
+ </details>
+ </div>
+ <section id="weeklyReport" hidden aria-labelledby="weeklyTitle"></section>
+ <footer>基于 <a href="https://github.com/nexmoe/MetriBee" rel="noreferrer">MetriBee</a> · <a href="NOTICE.txt">Notices</a> · <a href="LICENSE.txt">AGPL-3.0</a></footer>
+</main></div>
+<script type="module" src="trends.mjs"></script>
+</body>
+</html>
