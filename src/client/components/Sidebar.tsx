@@ -278,6 +278,20 @@ function AccountFooter({ ready }: { ready: boolean }) {
   return (
     <UiSidebarFooter className="gap-0 border-t border-sidebar-border pb-safe">
       <SidebarMenu>
+        <SidebarMenuItem>
+          <SidebarMenuButton
+            render={
+              <a
+                href="https://metribee-analytics.hybrid-l120v-5109.chatgpt.site/"
+                onClick={() => setOpenMobile(false)}
+              />
+            }
+            className={navButtonClass}
+          >
+            <CaretLeftIcon className="size-4" aria-hidden />
+            <span>Back to Data Base</span>
+          </SidebarMenuButton>
+        </SidebarMenuItem>
         <SidebarNavLink
           icon={QuestionIcon}
           label="Help & Community"
