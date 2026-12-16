@@ -9,3 +9,38 @@
 .loading-report .workspace,.loading-report .top-status{visibility:hidden}
 .rail .topics{min-height:40px}
 #sourceRows{min-height:72px}
+
+@font-face{font-family:Geist;src:url('/fonts/geist-latin.woff2') format('woff2');font-weight:100 900}
+.integrated{font:14px/1.5 Geist,"Microsoft YaHei",sans-serif}
+.integrated body{background:transparent;display:flow-root}
+.integrated.light{color-scheme:light;--canvas:#f3f6f8;--surface:#fff;--border:#dfe5eb;--ink:#131b27;--muted:#566377;--blue:#1966e5}
+.integrated :is(.rail,.brand,.header-wave,.intro,.controls,#customPicker,.host){display:none}
+.integrated .top{position:static;background:transparent;border:0}
+.integrated .top-inner{margin:0 16px;height:38px;justify-content:flex-end}
+.integrated .top-status{gap:10px}
+.integrated #main{padding:0 16px;width:100%;max-width:none}
+.integrated #range{margin:-32px 0 16px;padding-right:190px;min-height:26px}
+.integrated :is(.chart-card,.weekly-card,.sources,.source-panel){border-radius:16px;border:1px solid var(--border);box-shadow:none}
+.integrated :is(.weekly-header h1,.section-heading h2){font-size:18px;font-weight:600;letter-spacing:-.03em}
+.integrated :is(.section-heading,.weekly-header){margin:0 0 12px}
+.integrated #source-panel{margin:12px 0}
+.integrated .comparison{gap:clamp(24px,6vw,90px)}
+.integrated .comparison strong{font-size:24px;font-weight:600}
+.integrated footer{font-size:12px;margin:0;padding:10px}
+.integrated .sources{margin:12px 0 0}
+.integrated.light :is(select,button,input,.import-button,#language,.tooltip){background:#fff;color:var(--ink);border-color:var(--border);border-radius:8px}
+.integrated.light :is(select,button):hover{background:#eff5ff}
+.integrated.light :is(.segments article,.bar-track){background:#f1f5fa}
+.integrated.light :is(.line.actual,.dot.actual){stroke:#226bea}
+.integrated.light .dot.actual,.integrated.light .dot.ref{fill:#fff}
+.integrated.light .line.ref,.integrated.light .dot.ref{stroke:#ef702d}
+.integrated.light .grid{stroke:#e1e8ef}
+.integrated.light .plot text,.integrated.light .axis{fill:var(--muted)}
+.integrated.light :is(.legend,.sources){color:var(--muted)}
+.integrated.light :is(a,.kpi strong,.linked-item){color:#195dc2}
+.integrated.light .bar-track i{background:#357cf0}
+.integrated.light :is(.demo,.impact-status){background:#e5f8ef;color:#08744c;border-color:#c7ecdb}
+.integrated.light .impact-status[data-signal="negative"]{background:#fff2e5;color:#994913}
+.integrated.light .chart-foot{border-color:var(--border)}
+.integrated.light tr:hover{background:#f5f8fc}
+@media(max-width:680px){.integrated #range{margin:6px 0;padding:0}.integrated .top-inner{justify-content:flex-start}.integrated .comparison{gap:12px}.integrated .comparison strong{font-size:18px}}

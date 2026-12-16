@@ -1,24 +1,41 @@
 import { useState, useRef, useEffect, type ReactNode } from "react";
 import { readHistory } from "@/serverFunctions/history";
-import { dailyTraffic } from "@/serverFunctions/traffic";
-import { useQuery } from "@tanstack/react-query";
 const tabs = {
-  traffic: ["Website Traffic", "GA4 Details", "Daily Trends"],
   search: ["GSC Insights", "Search Trends"],
   behavior: ["Heatmaps", "User Behavior · Clarity"],
 };
 type View = keyof typeof tabs;
-function Report({ projectId, view }: { projectId: string; view: View }) {
+export function Report({
+  projectId,
+  view,
+  source,
+  title,
+}: {
+  projectId: string;
+  view?: View;
+  source?: string;
+  title?: string;
+}) {
   const ref = useRef<HTMLIFrameElement>(null);
   const [ready, start] = useState(false);
   const [failure, error] = useState(false);
-  const group = { traffic: "traffic", search: "seo", behavior: "experience" }[
-    view
-  ];
+  const group = view === "search" ? "seo" : "experience";
+  const [height, resize] = useState(600);
   useEffect(() => {
     let active = true;
     async function onMessage(event: MessageEvent) {
       const frame = ref.current?.contentWindow;
+      if (
+        source &&
+        frame &&
+        event.source === frame &&
+        event.origin === location.origin &&
+        event.data?.kind === "report-size" &&
+        Number.isFinite(event.data.height)
+      ) {
+        resize(Math.min(50000, Math.max(300, event.data.height)));
+        return;
+      }
       if (
         !frame ||
         event.source !== frame ||
@@ -55,7 +72,7 @@ function Report({ projectId, view }: { projectId: string; view: View }) {
       active = false;
       window.removeEventListener("message", onMessage);
     };
-  }, [projectId]);
+  }, [projectId, source]);
   return (
     <>
       {failure && (
@@ -75,10 +92,14 @@ function Report({ projectId, view }: { projectId: string; view: View }) {
       {ready && (
         <iframe
           ref={ref}
-          title={tabs[view][view === "traffic" ? 0 : 1]}
+          title={title ?? tabs[view ?? "search"][1]}
           className="block w-full border-0"
-          style={{ height: "calc(100dvh - 90px)", minHeight: 500 }}
-          src={"/site-reports/?group=" + group}
+          style={
+            source
+              ? { height }
+              : { height: "calc(100dvh - 90px)", minHeight: 500 }
+          }
+          src={source ?? "/site-reports/?group=" + group}
         />
       )}
     </>
@@ -109,72 +130,7 @@ export function AnalysisTabs({
           </button>
         ))}
       </div>
-      {index === 2 ? (
-        <Daily projectId={projectId} />
-      ) : index === (view === "traffic" ? 0 : 1) ? (
-        <Report projectId={projectId} view={view} />
-      ) : (
-        children
-      )}
+      {index === 1 ? <Report projectId={projectId} view={view} /> : children}
     </>
-  );
-}
-function Daily({ projectId }: { projectId: string }) {
-  const q = useQuery({
-    queryKey: ["dailyTraffic", projectId],
-    queryFn: () => dailyTraffic({ data: { projectId } }),
-    retry: false,
-  });
-  if (q.isPending) return <p>Loading GA4…</p>;
-  if (!q.data)
-    return (
-      <button onClick={() => void q.refetch()}>GA4 unavailable · Retry</button>
-    );
-  const { range, zone, ga4 } = q.data;
-  const rows = Object.entries(ga4).sort(([a], [b]) => b.localeCompare(a));
-  const max = Math.max(1, ...rows.map(([, r]) => r.sessions ?? 0));
-  return (
-    <section className="m-4 overflow-auto rounded-2xl border bg-card p-5 text-sm">
-      <h1 className="mb-3 text-xl font-semibold">Daily Trends</h1>
-      <p>
-        GA4 · All channels · {range.startDate} – {range.endDate} · {zone}
-      </p>
-      {!rows.length ? (
-        <p>No data available.</p>
-      ) : (
-        <table className="mt-4 w-full whitespace-nowrap text-right tabular-nums">
-          <thead>
-            <tr>
-              <th className="text-left">Date</th>
-              {["Sessions", "Active users", "Views", "Engaged sessions"].map(
-                (k) => (
-                  <th key={k} className="p-2">
-                    {k}
-                  </th>
-                ),
-              )}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map(([date, r]) => (
-              <tr key={date} className="border-t">
-                <td className="py-3 text-left">{date}</td>
-                {["sessions", "activeUsers", "views", "engaged"].map((k) => (
-                  <td className="p-2" key={k}>
-                    {r[k]?.toLocaleString("en") ?? "—"}
-                    {k === "sessions" && (
-                      <div
-                        className="ml-auto h-1 rounded bg-blue-500"
-                        style={{ width: ((r.sessions ?? 0) * 100) / max + "%" }}
-                      />
-                    )}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-    </section>
   );
 }

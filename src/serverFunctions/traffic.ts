@@ -44,14 +44,21 @@ export const trafficReport = createServerFn({ method: "POST" })
 
 export const dailyTraffic = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
-  .validator(z.object({ projectId: z.string() }))
-  .handler(async ({ context }) => {
+  .validator(
+    z.object({
+      projectId: z.string(),
+      startDate: z.string(),
+      endDate: z.string(),
+      organic: z.boolean(),
+    }),
+  )
+  .handler(async ({ context, data }) => {
     const connection = await Ga4ConnectionRepository.getByProjectId(
       context.projectId,
     );
     if (!connection) return null;
     const { resolvedDateRange: range } = resolveGa4DateRange(
-      {},
+      data,
       connection.propertyTimeZone,
     );
     const client = createGa4DataClient({
@@ -69,7 +76,15 @@ export const dailyTraffic = createServerFn({ method: "POST" })
         "engagedSessions",
       ].map((name) => ({ name })),
       offset: "0",
-      limit: "28",
+      limit: "750",
+      dimensionFilter: data.organic
+        ? {
+            filter: {
+              fieldName: "sessionDefaultChannelGroup",
+              stringFilter: { matchType: "EXACT", value: "Organic Search" },
+            },
+          }
+        : undefined,
       orderBys: [{ dimension: { dimensionName: "date" }, desc: true }],
       keepEmptyRows: false,
       returnPropertyQuota: true,
