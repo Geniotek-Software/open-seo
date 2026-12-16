@@ -13,9 +13,21 @@ import { ExternalPage, Freshness, PanelError, pathOf } from "./parts";
 import { SiteTable, type TableColumn, type TableFilter } from "./SiteTable";
 
 const SOURCES = [
-  { value: "new", label: "New this week" },
-  { value: "top", label: "Top keywords" },
-  { value: "striking", label: "Striking distance" },
+  {
+    value: "new",
+    label: "New this week",
+    tooltip: "最近 7 天至少曝光 10 次、此前 28 天没有曝光的关键词。",
+  },
+  {
+    value: "top",
+    label: "Top keywords",
+    tooltip: "最近 28 天为网站带来点击最多的关键词。",
+  },
+  {
+    value: "striking",
+    label: "Striking distance",
+    tooltip: "最近 28 天平均排名第 5–20 位的关键词，可优先优化对应页面。",
+  },
 ] as const;
 type Source = (typeof SOURCES)[number]["value"];
 

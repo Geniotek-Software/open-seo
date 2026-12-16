@@ -7,6 +7,11 @@ import {
 } from "react";
 import { Switch as SwitchPrimitive } from "@base-ui/react/switch";
 import { cn } from "cn";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/client/components/ui/tooltip";
 
 export function Spinner({
   size = "sm",
@@ -165,7 +170,12 @@ export function Seg<T extends string | number>({
   size = "md",
   block = false,
 }: {
-  options: { value: T; label: ReactNode; disabled?: boolean }[];
+  options: {
+    value: T;
+    label: ReactNode;
+    disabled?: boolean;
+    tooltip?: string;
+  }[];
   value: T;
   onChange: (value: T) => void;
   label: string;
@@ -198,7 +208,7 @@ export function Seg<T extends string | number>({
       <span ref={lz} className="o-lz o-thick o-cast" aria-hidden />
       {options.map((option) => {
         const on = option.value === value;
-        return (
+        const button = (
           <button
             key={String(option.value)}
             type="button"
@@ -212,6 +222,14 @@ export function Seg<T extends string | number>({
           >
             {option.label}
           </button>
+        );
+        return option.tooltip ? (
+          <Tooltip key={String(option.value)}>
+            <TooltipTrigger render={button} delay={200} />
+            <TooltipContent>{option.tooltip}</TooltipContent>
+          </Tooltip>
+        ) : (
+          button
         );
       })}
     </div>
