@@ -1,3 +1,4 @@
+import { HistoryProvider } from "@/client/features/analytics/History";
 import {
   Outlet,
   createFileRoute,
@@ -97,5 +98,9 @@ function ProjectLayout() {
     rememberLastProject({ data: { projectId } }).catch(() => undefined);
   }, [projectId, hasAccess, isSettingsPage]);
 
-  return <Outlet />;
+  return (
+    <HistoryProvider key={projectId}>
+      <Outlet />
+    </HistoryProvider>
+  );
 }

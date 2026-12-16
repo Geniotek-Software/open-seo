@@ -9,7 +9,6 @@ import {
   GlobeIcon,
   SquaresFourIcon,
   LinkIcon,
-  MapPinIcon,
   ChatCenteredIcon,
   MagnifyingGlassIcon,
   TrendUpIcon,
@@ -42,13 +41,13 @@ const projectNavItems = [
     icon: TrendUpIcon,
   },
   {
-    to: "/p/$projectId/local-seo" as const,
-    label: "Local SEO",
-    icon: MapPinIcon,
+    to: "/p/$projectId/traffic" as const,
+    label: "Website Traffic",
+    icon: ChartLineIcon,
   },
   {
     to: "/p/$projectId/search-performance" as const,
-    label: "GSC Insights",
+    label: "Organic Search",
     icon: GoogleGlyphMuted,
   },
   {
@@ -66,7 +65,11 @@ const projectNavItems = [
     label: "SEO / GEO Live Audit",
     icon: ClipboardTextIcon,
   },
-  { to: "/p/$projectId/heatmaps" as const, label: "Heatmaps", icon: FireIcon },
+  {
+    to: "/p/$projectId/heatmaps" as const,
+    label: "Behavior & Heatmaps",
+    icon: FireIcon,
+  },
   {
     to: "/p/$projectId/ai-visibility" as const,
     label: "Prompt Tracking",
@@ -120,8 +123,6 @@ function getProjectNavItems(projectId: string) {
   );
 }
 
-// Grouped by scope: "My Site" is the project's own domain (tracked data),
-// "Research" is point-at-anything lookup tools.
 export function getProjectNavGroups(projectId: string) {
   const all = getProjectNavItems(projectId);
   const byPath = (path: (typeof projectNavItems)[number]["to"]) =>
@@ -131,6 +132,17 @@ export function getProjectNavGroups(projectId: string) {
     {
       label: "Overview",
       items: [byPath("/p/$projectId")],
+    },
+    {
+      label: "Analytics",
+      items: [
+        byPath("/p/$projectId/traffic"),
+        byPath("/p/$projectId/search-performance"),
+        byPath("/p/$projectId/heatmaps"),
+        byPath("/p/$projectId/audit"),
+        byPath("/p/$projectId/rank-tracking"),
+        byPath("/p/$projectId/saved"),
+      ],
     },
     {
       label: "Research",
@@ -146,17 +158,6 @@ export function getProjectNavGroups(projectId: string) {
         byPath("/p/$projectId/ai-visibility/research"),
         byPath("/p/$projectId/prompt-explorer"),
         byPath("/p/$projectId/ai-visibility"),
-      ],
-    },
-    {
-      label: "My Site",
-      items: [
-        byPath("/p/$projectId/search-performance"),
-        byPath("/p/$projectId/rank-tracking"),
-        byPath("/p/$projectId/local-seo"),
-        byPath("/p/$projectId/saved"),
-        byPath("/p/$projectId/audit"),
-        byPath("/p/$projectId/heatmaps"),
       ],
     },
     {

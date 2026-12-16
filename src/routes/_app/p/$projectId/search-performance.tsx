@@ -1,3 +1,4 @@
+import { AnalysisTabs } from "@/client/features/analytics/History";
 import {
   createFileRoute,
   stripSearchParams,
@@ -41,15 +42,17 @@ function SearchPerformanceRoute() {
   const navigate = useNavigate({ from: Route.fullPath });
   const search = Route.useSearch();
   return (
-    <SearchPerformancePage
-      projectId={projectId}
-      search={search}
-      onSearchChange={(update) => {
-        void navigate({
-          search: (prev) => ({ ...prev, ...update }),
-          replace: true,
-        });
-      }}
-    />
+    <AnalysisTabs key={projectId} projectId={projectId} view="search">
+      <SearchPerformancePage
+        projectId={projectId}
+        search={search}
+        onSearchChange={(update) => {
+          void navigate({
+            search: (prev) => ({ ...prev, ...update }),
+            replace: true,
+          });
+        }}
+      />
+    </AnalysisTabs>
   );
 }

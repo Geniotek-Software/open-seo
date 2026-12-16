@@ -74,6 +74,7 @@ import { Route as AppPProjectIdAiVisibilityIndexRouteImport } from './routes/_ap
 import { Route as AppPProjectIdAiVisibilityResearchRouteImport } from './routes/_app/p/$projectId/ai-visibility/research'
 import { Route as AppPProjectIdAuditIndexRouteImport } from './routes/_app/p/$projectId/audit/index'
 import { Route as AppPProjectIdHeatmapsIndexRouteImport } from './routes/_app/p/$projectId/heatmaps/index'
+import { Route as AppPProjectIdTrafficIndexRouteImport } from './routes/_app/p/$projectId/traffic/index'
 import { Route as AppPProjectIdLocalSeoIndexRouteImport } from './routes/_app/p/$projectId/local-seo/index'
 import { Route as AppPProjectIdLocalSeoTrackerIdRouteImport } from './routes/_app/p/$projectId/local-seo/$trackerId'
 import { Route as AppPProjectIdRankTrackingIndexRouteImport } from './routes/_app/p/$projectId/rank-tracking/index'
@@ -422,6 +423,11 @@ const AppPProjectIdHeatmapsIndexRoute = AppPProjectIdHeatmapsIndexRouteImport.up
   path: '/heatmaps/',
   getParentRoute: () => AppPProjectIdRouteRoute,
 } as any)
+const AppPProjectIdTrafficIndexRoute = AppPProjectIdTrafficIndexRouteImport.update({
+  id: '/traffic/',
+  path: '/traffic/',
+  getParentRoute: () => AppPProjectIdRouteRoute,
+} as any)
 const AppPProjectIdLocalSeoIndexRoute =
   AppPProjectIdLocalSeoIndexRouteImport.update({
     id: '/',
@@ -576,6 +582,7 @@ export interface FileRoutesByFullPath {
   '/p/$projectId/ai-visibility/': typeof AppPProjectIdAiVisibilityIndexRoute
   '/p/$projectId/audit/': typeof AppPProjectIdAuditIndexRoute
   '/p/$projectId/heatmaps/': typeof AppPProjectIdHeatmapsIndexRoute
+  '/p/$projectId/traffic/': typeof AppPProjectIdTrafficIndexRoute
   '/p/$projectId/local-seo/': typeof AppPProjectIdLocalSeoIndexRoute
   '/p/$projectId/rank-tracking/': typeof AppPProjectIdRankTrackingIndexRoute
   '/p/$projectId/reports/': typeof AppPProjectIdReportsIndexRoute
@@ -648,6 +655,7 @@ export interface FileRoutesByTo {
   '/p/$projectId/ai-visibility': typeof AppPProjectIdAiVisibilityIndexRoute
   '/p/$projectId/audit': typeof AppPProjectIdAuditIndexRoute
   '/p/$projectId/heatmaps': typeof AppPProjectIdHeatmapsIndexRoute
+  '/p/$projectId/traffic': typeof AppPProjectIdTrafficIndexRoute
   '/p/$projectId/local-seo': typeof AppPProjectIdLocalSeoIndexRoute
   '/p/$projectId/rank-tracking': typeof AppPProjectIdRankTrackingIndexRoute
   '/p/$projectId/reports': typeof AppPProjectIdReportsIndexRoute
@@ -730,6 +738,7 @@ export interface FileRoutesById {
   '/_app/p/$projectId/ai-visibility/': typeof AppPProjectIdAiVisibilityIndexRoute
   '/_app/p/$projectId/audit/': typeof AppPProjectIdAuditIndexRoute
   '/_app/p/$projectId/heatmaps/': typeof AppPProjectIdHeatmapsIndexRoute
+  '/_app/p/$projectId/traffic/': typeof AppPProjectIdTrafficIndexRoute
   '/_app/p/$projectId/local-seo/': typeof AppPProjectIdLocalSeoIndexRoute
   '/_app/p/$projectId/rank-tracking/': typeof AppPProjectIdRankTrackingIndexRoute
   '/_app/p/$projectId/reports/': typeof AppPProjectIdReportsIndexRoute
@@ -810,6 +819,7 @@ export interface FileRouteTypes {
     | '/p/$projectId/ai-visibility/'
     | '/p/$projectId/audit/'
     | '/p/$projectId/heatmaps/'
+    | '/p/$projectId/traffic/'
     | '/p/$projectId/local-seo/'
     | '/p/$projectId/rank-tracking/'
     | '/p/$projectId/reports/'
@@ -882,6 +892,7 @@ export interface FileRouteTypes {
     | '/p/$projectId/ai-visibility'
     | '/p/$projectId/audit'
     | '/p/$projectId/heatmaps'
+    | '/p/$projectId/traffic'
     | '/p/$projectId/local-seo'
     | '/p/$projectId/rank-tracking'
     | '/p/$projectId/reports'
@@ -963,6 +974,7 @@ export interface FileRouteTypes {
     | '/_app/p/$projectId/ai-visibility/'
     | '/_app/p/$projectId/audit/'
     | '/_app/p/$projectId/heatmaps/'
+    | '/_app/p/$projectId/traffic/'
     | '/_app/p/$projectId/local-seo/'
     | '/_app/p/$projectId/rank-tracking/'
     | '/_app/p/$projectId/reports/'
@@ -1462,6 +1474,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppPProjectIdHeatmapsIndexRouteImport
       parentRoute: typeof AppPProjectIdRouteRoute
     }
+    '/_app/p/$projectId/traffic/': {
+      id: '/_app/p/$projectId/traffic/'
+      path: '/traffic'
+      fullPath: '/p/$projectId/traffic/'
+      preLoaderRoute: typeof AppPProjectIdTrafficIndexRouteImport
+      parentRoute: typeof AppPProjectIdRouteRoute
+    }
     '/_app/p/$projectId/local-seo/': {
       id: '/_app/p/$projectId/local-seo/'
       path: '/'
@@ -1667,6 +1686,7 @@ interface AppPProjectIdRouteRouteChildren {
   AppPProjectIdReportsTemplatesRoute: typeof AppPProjectIdReportsTemplatesRoute
   AppPProjectIdAuditIndexRoute: typeof AppPProjectIdAuditIndexRoute
   AppPProjectIdHeatmapsIndexRoute: typeof AppPProjectIdHeatmapsIndexRoute
+  AppPProjectIdTrafficIndexRoute: typeof AppPProjectIdTrafficIndexRoute
   AppPProjectIdReportsIndexRoute: typeof AppPProjectIdReportsIndexRoute
   AppPProjectIdAuditIssuesResultIdRoute: typeof AppPProjectIdAuditIssuesResultIdRoute
 }
@@ -1691,6 +1711,7 @@ const AppPProjectIdRouteRouteChildren: AppPProjectIdRouteRouteChildren = {
   AppPProjectIdReportsTemplatesRoute: AppPProjectIdReportsTemplatesRoute,
   AppPProjectIdAuditIndexRoute: AppPProjectIdAuditIndexRoute,
   AppPProjectIdHeatmapsIndexRoute: AppPProjectIdHeatmapsIndexRoute,
+  AppPProjectIdTrafficIndexRoute: AppPProjectIdTrafficIndexRoute,
   AppPProjectIdReportsIndexRoute: AppPProjectIdReportsIndexRoute,
   AppPProjectIdAuditIssuesResultIdRoute: AppPProjectIdAuditIssuesResultIdRoute,
 }
