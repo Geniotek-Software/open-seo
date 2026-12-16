@@ -61,12 +61,8 @@ export function Ga4Card({
       icon={<GoogleAnalyticsLogo className="size-4" />}
       meta={<MetaParts parts={["Google Analytics", "last 28 days"]} />}
       action={
-        <PanelLink
-          to="/p/$projectId/settings"
-          params={{ projectId }}
-          hash="google-analytics"
-        >
-          Manage
+        <PanelLink to="/p/$projectId/traffic" params={{ projectId }}>
+          Website Traffic
         </PanelLink>
       }
     >
