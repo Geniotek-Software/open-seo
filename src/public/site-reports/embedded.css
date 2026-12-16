@@ -54,3 +54,5 @@ html.light{color-scheme:only light;background:#fff;--canvas:#fff;--surface:#fff;
 .light .top{background:#fff}
 .page-release-details summary{padding:8px 0;cursor:pointer}
 .page-release-details[open] summary{color:var(--ink);font-weight:600}
+
+.integrated{scrollbar-gutter:stable}

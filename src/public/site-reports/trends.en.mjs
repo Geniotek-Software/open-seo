@@ -642,10 +642,12 @@ function mainPageChart(){
   const details=el('pageReleaseLegend').querySelector('details');
   if(details){
    details.open=expandedReleases.has(path);
-   details.ontoggle=()=>{
-    if(!details.isConnected)return;
-    if(details.open)expandedReleases.add(path);
+   details.querySelector('summary').onclick=event=>{
+    event.preventDefault();
+    const open=!details.open;
+    if(open)expandedReleases.add(path);
     else expandedReleases.delete(path);
+    details.open=open;
    };
   }
   if(pending)pending.then(pages=>{
