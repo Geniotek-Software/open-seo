@@ -1,9 +1,12 @@
+import { dailyTraffic } from "@/serverFunctions/traffic";
+import { useQuery } from "@tanstack/react-query";
 import { createContext, useContext, useState, type ReactNode } from "react";
 import { readHistory } from "@/serverFunctions/history";
 type Series = Record<string, Record<string, number>>;
 type Title = string | { en?: string; zh?: string };
 type Weeks = Record<string, { findings?: Title[] }>;
 type Report = {
+  source?: string;
   updated?: string;
   snapshot?: {
     ga4?: Series;
@@ -41,6 +44,7 @@ const tabs = {
   traffic: [
     "Traffic & Pages",
     "Daily Trends",
+    "Traffic Archive",
     "Weekly Analysis",
     "Content Impact",
     "Changelog",
@@ -87,11 +91,13 @@ export function AnalysisTabs({
       ) : (
         <section className="m-4 rounded-2xl border bg-card p-5 text-sm">
           <h1 className="mb-3 text-xl font-semibold">{tabs[view][index]}</h1>
-          {report ? (
-            index === 1 ? (
+          {view === "traffic" && index === 1 ? (
+            <Daily projectId={projectId} />
+          ) : report ? (
+            (view === "traffic" ? index === 2 : index === 1) ? (
               <Trends report={report} view={view} />
             ) : (
-              <Notes key={index} report={report} index={index} />
+              <Notes key={index} report={report} index={index - 1} />
             )
           ) : (
             <form
@@ -110,7 +116,9 @@ export function AnalysisTabs({
                   if (result.json) store(JSON.parse(result.json));
                   else status(result.error ?? "Unavailable");
                 } catch {
-                  status("Unable to load Data Base. Please try again later.");
+                  status(
+                    "OpenSEO could not complete the request. Refresh this page and check your session.",
+                  );
                 } finally {
                   wait(false);
                 }
@@ -179,7 +187,8 @@ function Trends({ report, view }: { report: Report; view: View }) {
   return (
     <>
       <p className="mb-3 text-muted-foreground">
-        Data Base · {report.updated ?? "Upload date unavailable"}
+        {report.source ??
+          "Data Base · " + (report.updated ?? "Upload date unavailable")}
       </p>
       {pages && (
         <select
@@ -294,5 +303,39 @@ function Notes({ report, index }: { report: Report; index: number }) {
     </>
   ) : (
     <p>No records available.</p>
+  );
+}
+
+function Daily({ projectId }: { projectId: string }) {
+  const q = useQuery({
+    queryKey: ["dailyTraffic", projectId],
+    queryFn: () => dailyTraffic({ data: { projectId } }),
+    retry: false,
+  });
+  if (q.isPending) return <p>Loading GA4…</p>;
+  if (!q.data)
+    return (
+      <p role="alert">
+        {q.isError
+          ? "GA4 request failed."
+          : "Connect Google Analytics in project settings."}{" "}
+        <button className="underline" onClick={() => void q.refetch()}>
+          Retry
+        </button>
+      </p>
+    );
+  const { range, zone, ga4 } = q.data;
+  return (
+    <Trends
+      view="traffic"
+      report={{
+        source: [
+          "GA4 · All channels",
+          range.startDate + " – " + range.endDate,
+          zone,
+        ].join(" · "),
+        snapshot: { ga4 },
+      }}
+    />
   );
 }
