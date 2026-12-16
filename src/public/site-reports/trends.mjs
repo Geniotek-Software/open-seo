@@ -244,17 +244,17 @@ function showPointTip(ev){
  const graphic=plot.querySelector('svg');
  const matrix=graphic?.getScreenCTM();
  if(!matrix){hidePointTip();return}
+ let best=Infinity;
  const hits=[];
  for(const dot of graphic.querySelectorAll('circle[data-point]')){
   const x=+dot.getAttribute('cx'),y=+dot.getAttribute('cy');
-  const dx=matrix.a*x+matrix.c*y+matrix.e-ev.clientX,dy=matrix.b*x+matrix.d*y+matrix.f-ev.clientY;
-  const distance=dx*dx+dy*dy;
-  if(distance<=144)hits.push({dot,dx,dy,distance});
+  const distance=Math.abs(matrix.a*x+matrix.c*y+matrix.e-ev.clientX);
+  if(distance>best)continue;
+  if(distance<best){best=distance;hits.length=0}
+  hits.push({dot,dy:Math.abs(matrix.b*x+matrix.d*y+matrix.f-ev.clientY)});
  }
  if(!hits.length){hidePointTip();return}
- hits.sort((a,b)=>a.distance-b.distance);
- const nearest=hits[0];
- const lines=hits.filter(o=>Math.hypot(o.dx-nearest.dx,o.dy-nearest.dy)<=3).map(({dot})=>(dot.dataset.period?dot.dataset.period+' · ':'')+dot.dataset.point);
+ const lines=hits.sort((a,b)=>a.dy-b.dy).map(({dot})=>(dot.dataset.period?dot.dataset.period+' · ':'')+dot.dataset.point);
  if(!pointTip){
   pointTip=document.createElement('div');
   pointTip.className='point-hover-tip';
@@ -265,7 +265,7 @@ function showPointTip(ev){
  pointTip.textContent=[...new Set(lines)].join('\n');
  pointTip.hidden=false;
  const pad=10,w=pointTip.offsetWidth,h=pointTip.offsetHeight;
- pointTip.style.left=Math.max(pad,Math.min(ev.clientX+13,window.innerWidth-w-pad))+'px';
+ pointTip.style.left=Math.max(pad,ev.clientX+w+13>window.innerWidth-pad?ev.clientX-w-13:ev.clientX+13)+'px';
  pointTip.style.top=Math.max(pad,ev.clientY+15+h>window.innerHeight-pad?ev.clientY-h-12:ev.clientY+15)+'px';
 }
 function mockSegment(spec,rows,kind){
@@ -1015,6 +1015,8 @@ el('language').onclick=()=>{
 };
 const hoverRoot=el('chart');
 hoverRoot.addEventListener('pointermove',showPointTip);
+hoverRoot.addEventListener('pointerdown',showPointTip);
+hoverRoot.addEventListener('pointercancel',hidePointTip);
 hoverRoot.addEventListener('pointerleave',hidePointTip);
 hoverRoot.addEventListener('change',hidePointTip);
 hoverRoot.addEventListener('toggle',()=>{if(hoveredPlot&&!hoveredPlot.getClientRects().length)hidePointTip()},true);

@@ -44,3 +44,6 @@
 .integrated.light .chart-foot{border-color:var(--border)}
 .integrated.light tr:hover{background:#f5f8fc}
 @media(max-width:680px){.integrated #range{margin:6px 0;padding:0}.integrated .top-inner{justify-content:flex-start}.integrated .comparison{gap:12px}.integrated .comparison strong{font-size:18px}}
+
+.point-hover-tip{color:var(--ink);background:var(--surface);font-variant-numeric:tabular-nums;box-sizing:border-box;max-height:calc(100vh - 20px)}
+.integrated.light .point-hover-tip{box-shadow:0 4px 18px #1b385725}
