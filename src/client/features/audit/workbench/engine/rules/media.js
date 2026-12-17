@@ -218,12 +218,11 @@ export function checkLinks(ctx) {
   // ---- 空锚文本 ----
   const emptyAnchor = links.filter((l) => l.href && !/^(#|javascript:)/i.test(l.href) && ![l.text, l.title, l.ariaLabel].some(s => s?.trim()));
   if (emptyAnchor.length) {
-    const ratio = emptyAnchor.length / links.length;
     out.push(issue({
       ruleId: "media.empty-anchor-text",
       category: "media",
-      severity: ratio > 0.3 ? "warning" : "info",
-      confidence: "confirmed",
+      severity: "warning",
+      confidence: "check",
       title: `${emptyAnchor.length} 个链接缺少可读锚文本`,
       evidence: emptyAnchor.slice(0, 6).map((l, i) => `${i + 1}. ${textSample(l.href, 90)} → 链接内没有文字、图片替代文本、title 或 aria-label`).join("\n"),
       impact: "锚文本是搜索引擎判断目标页面主题的重要线索。空锚文本的链接无法传递主题信息，也让依赖屏幕阅读器的用户无法理解链接去向。",

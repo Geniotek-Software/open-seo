@@ -8,8 +8,8 @@
  * - 规则级汇总：同一 ruleId 的多条实例取最差严重度作为该规则的状态
  *   （blocking > warning > info > unknown；只有 passed 实例 = pass），
  *   避免一张页面 50 张缺 alt 图片把分数刷爆。
- * - pass=1，warn=0.5，info=0.5，blocking=0，unknown=na 不进分母。
- * - 维度分 = round(100×得分/权重和)，总分 = 五维平均（等权）。
+ * - pass=1，warn=0.5，blocking=0，info/unknown/待核实=na 不进分母。
+ * - 维度分 = round(100×得分/权重和)，总分 = 有效维度平均（等权）。
  * - 等级：≥90 A / ≥80 B / ≥70 C / ≥60 D / 其余 F。
  */
 
@@ -21,7 +21,7 @@ export const SEO_DIMENSIONS = [
   { id: "tech", en: "Performance & Rendering", zh: "性能与渲染", cats: ["perf", "render"] }
 ];
 
-const SEV_WEIGHT = { blocking: 0, warning: 0.5, info: 0.5, passed: 1 };
+const SEV_WEIGHT = { blocking: 0, warning: 0.5, passed: 1 };
 const SEV_RANK = { blocking: 4, warning: 3, info: 2, unknown: 1, passed: 0 };
 
 function worstSev(a, b) {
@@ -40,7 +40,8 @@ export function buildSeoScore(issues) {
     // 规则级汇总：ruleId → 最差严重度 + 代表标题
     const byRule = new Map();
     for (const it of issues) {
-      if (!dim.cats.includes(it.category)) continue;
+      if (!dim.cats.includes(it.category) || it.confidence !== "confirmed" ||
+          !Object.hasOwn(SEV_WEIGHT, it.severity)) continue;
       const key = it.ruleId || it.title || "unknown";
       const prev = byRule.get(key);
       if (!prev) {
@@ -84,7 +85,7 @@ export function buildSeoScore(issues) {
         failed: rules.filter((r) => r.status === "fail").length
       }
     };
-  });
+  }).filter((dim) => dim.rules.length);
 
   let totalPassed = 0;
   let totalWarn = 0;

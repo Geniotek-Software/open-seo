@@ -27,6 +27,7 @@ type Mark = {
   time: number;
 };
 type Result = Entry & {
+  pageType: string;
   checks: Check[];
   valid: boolean;
   progress: { added: Check[]; resolved: Check[]; blocked: Check[] };
@@ -50,7 +51,7 @@ type Result = Entry & {
     total: number;
     dimensions: Array<{
       zh: string;
-      score: number;
+      score: number | null;
       items: Array<{
         title: string;
         note: string;
@@ -213,13 +214,16 @@ export function Workbench({
     update((old) => [event, ...old.filter((x) => x.task !== task)]);
   }
   const groups = [
-    r?.checks.filter((x) => x.rank < 3) ?? [],
+    r?.checks.filter((x) => x.rank < 2) ?? [],
     r?.valid ? r.checks.filter((x) => x.rank === 3) : [],
     r?.progress.resolved ?? [],
     [
       ...(r?.checks.filter((x) => x.rank === 4) ?? []),
-      ...(r?.progress.blocked ?? []),
+      ...(r?.progress.blocked.filter(
+        (x) => !r.checks.some((c) => c.key === x.key && c.rank === 4),
+      ) ?? []),
     ],
+    r?.checks.filter((x) => x.rank === 2) ?? [],
   ];
   const status = (x: Check) => {
     const m = marks.find((m) => m.task === x.key);
@@ -227,7 +231,7 @@ export function Workbench({
       previous?.valid &&
       m &&
       previous.time > m.time &&
-      !previous.checks.some((c) => c.key === x.key && c.rank < 3)
+      !previous.checks.some((c) => c.key === x.key && c.rank < 2)
     )
       return "待整改";
     return m?.state === "待复检" && r?.valid && m.time < r.time
@@ -334,7 +338,7 @@ export function Workbench({
             ? r.markdown() +
               "\n\n## 整改进度\n" +
               r.checks
-                .filter((x) => x.rank < 3)
+                .filter((x) => x.rank < 2)
                 .map(
                   (x) =>
                     "- " +
@@ -473,7 +477,7 @@ export function Workbench({
                     previous={previous?.valid ? previous.seo?.total : undefined}
                   />
                   <Score
-                    title="GEO 引用准备度"
+                    title="GEO 技术准备度"
                     score={r.geo.total}
                     previous={previous?.valid ? previous.geo.total : undefined}
                   />
@@ -520,7 +524,11 @@ export function Workbench({
               </div>
               {r.valid && (
                 <details>
-                  <summary>查看 SEO / GEO 各维度得分</summary>
+                  <summary>查看 SEO / GEO 各维度得分 · {r.pageType}</summary>
+                  <p>
+                    通过计 1，建议优化计 0.5，阻断计
+                    0。按有效维度等权平均，参考信息与待核实项不计分。历史快照按当前规则重算，分数不代表排名或实际引用率。
+                  </p>
                   <div className="dx-bars">
                     {[r.seo?.dimensions ?? [], r.geo.dimensions].map(
                       (dims, i) => (
@@ -529,8 +537,10 @@ export function Workbench({
                           {dims.map((d) => (
                             <div key={d.zh}>
                               {d.zh}
-                              <progress max={100} value={d.score} />
-                              {d.score}
+                              {d.score != null && (
+                                <progress max={100} value={d.score} />
+                              )}
+                              {d.score ?? "未评分"}
                             </div>
                           ))}
                         </div>
@@ -541,7 +551,7 @@ export function Workbench({
               )}
               {!latest && <p>历史快照只读，请切换到最新检测更新进度。</p>}
               <nav aria-label="诊断分类">
-                {["需要整改", "已做好", "复检已解决", "待核实"].map(
+                {["需要整改", "已做好", "复检已解决", "待核实", "参考信息"].map(
                   (label, i) => (
                     <button
                       key={label}
@@ -589,11 +599,21 @@ export function Workbench({
                       >
                         <span
                           className="dx-tag"
-                          data-tone={group === 0 ? x.rank : group === 3 ? 4 : 3}
+                          data-tone={
+                            group === 0
+                              ? x.rank
+                              : group === 4
+                                ? 2
+                                : group === 3
+                                  ? 4
+                                  : 3
+                          }
                         >
                           {group === 0
                             ? ["优先修复", "建议优化", "提示"][x.rank]
-                            : ["", "已通过", "已修复", "待核实"][group]}
+                            : ["", "已通过", "已修复", "待核实", "不计分"][
+                                group
+                              ]}
                         </span>
                         <span>
                           <small>{x.area}</small>
@@ -619,6 +639,7 @@ export function Workbench({
                           : "检测依据"}
                     </b>
                     <p>{active.note || "暂无更多说明"}</p>
+                    {group >= 3 && active.fix && <p>{active.fix}</p>}
                     {group === 0 && (
                       <>
                         <div className="dx-fix">
@@ -703,11 +724,12 @@ export function Workbench({
                 {r.geo.dimensions.map((d) => (
                   <section className="py-2" key={d.zh}>
                     <strong>
-                      {d.zh} · {d.score}
+                      {d.zh} · {d.score ?? "未评分"}
                     </strong>
                     {d.items.map((x) => (
                       <p key={x.title}>
-                        {x.status} · {x.title} · {x.note} {x.fix}
+                        {x.status === "info" ? "参考" : x.status} · {x.title} ·{" "}
+                        {x.note} {x.fix}
                       </p>
                     ))}
                   </section>

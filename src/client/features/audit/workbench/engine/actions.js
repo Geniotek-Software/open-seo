@@ -1,6 +1,6 @@
 /** A bounded work list derived from observed issues, never model-invented tasks. */
 export function nextActions(issues) {
-  return [...(issues || [])].filter(i => ['blocking', 'warning'].includes(i.severity) && i.confidence !== 'insufficient' && i.fix && i.verify)
+  return [...(issues || [])].filter(i => ['blocking', 'warning'].includes(i.severity) && i.confidence === 'confirmed' && i.fix && i.verify)
     .sort((a, b) => (a.severity === 'blocking' ? 0 : 1) - (b.severity === 'blocking' ? 0 : 1) || (a.confidence === 'confirmed' ? 0 : 1) - (b.confidence === 'confirmed' ? 0 : 1))
     .slice(0, 3);
 }

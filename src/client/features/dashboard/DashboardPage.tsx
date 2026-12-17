@@ -303,7 +303,7 @@ export function DashboardPage({
                       score={summary.data.seo}
                     />
                     <DashboardScore
-                      label="GEO Citation Readiness"
+                      label="GEO Technical Readiness"
                       score={summary.data.geo}
                     />
                   </div>

@@ -70,7 +70,7 @@ export function checkGeo(ctx) {
   if (siteName && siteName.content) subjectSignals.push(`og:site_name 声明为「${siteName.content}」`);
 
   // 判断页面是否属于「需要明确主体」的类型
-  const isArticleLike = hasJsonLdType(doc, "Article") || headings.length >= 3 || effLen > 1500;
+  const isArticleLike = ctx.isArticle;
   const isCommercial = hasJsonLdType(doc, "Product") || hasJsonLdType(doc, "Offer") ||
     /(价格|购买|立即购买|加入购物车|订阅|pricing|buy now|add to cart|subscribe|免费试用|免费注册)/i.test(text);
 
@@ -103,7 +103,7 @@ export function checkGeo(ctx) {
   }
 
   // ---- 2. 问题-答案结构 ----
-  if (headings.length >= 4) {
+  if (isArticleLike && headings.length >= 4) {
     const qRatio = questionHeadings.length / headings.length;
     const qOk = questionHeadings.length >= 2;
     const isFaq = hasJsonLdType(doc, "FAQPage");
@@ -133,7 +133,7 @@ export function checkGeo(ctx) {
   }
 
   // ---- 3. 证据密度 ----
-  if (effLen >= 500) {
+  if (isArticleLike && effLen >= 500) {
     const evidenceOk = hasStats || evidenceSentences.length >= 2;
     out.push(issue({
       ruleId: "geo.evidence-density",
@@ -182,7 +182,7 @@ export function checkGeo(ctx) {
               bylineMatch ? `正文片段「${textSample(bylineMatch[0], 60)}」` : null
             ].filter(Boolean).join("；")}`
           : "未检测到 meta author、Person 结构化数据，正文前 3000 字符中也未出现署名表述。",
-        `页面类型判断：${[hasJsonLdType(doc, "Article") ? "含 Article 标记" : null, headings.length >= 3 ? `${headings.length} 个标题` : null, doc.textLength > 1500 ? `${doc.textLength} 字符长文` : null].filter(Boolean).join("、") || "以正文长度与结构推断"}`
+        `页面类型判断：文章结构化数据或 og:type=article`
       ].join("\n"),
       impact: "明确的作者或发布方是内容可信度的基础信号，也影响生成式搜索是否愿意归属引用。对产品页与公司页，此处对应的是「谁在提供这项服务」。",
       fix: authorOk
@@ -216,13 +216,13 @@ export function checkGeo(ctx) {
   }
 
   // ---- 5. 文本可获取性 ----
-  const textOk = textRatio >= 0.02 && effLen >= 600;
+  const textOk = doc.textLength > 0;
   out.push(issue({
     ruleId: "geo.text-extractability",
     category: "geo",
     severity: textOk ? "passed" : "info",
     confidence: "confirmed",
-    title: textOk ? "关键内容能以文本形式获取" : "原始 HTML 中可提取的文本偏少",
+    title: textOk ? "原始 HTML 含可提取文本" : "原始 HTML 未提取到文本",
     evidence: [
       `可见文本 ${doc.textLength} 字符（按中日韩折算约 ${effLen}），原始 HTML ${page.html.length} 字符，文本占比 ${(textRatio * 100).toFixed(2)}%。`,
       `脚本共 ${doc.stats.externalScriptCount + doc.stats.scriptCount} 个；图片 ${doc.images.length} 张。`,
@@ -268,7 +268,7 @@ export function checkGeo(ctx) {
       return u.hostname.replace(/^www\./, "") !== new URL(page.finalUrl).hostname.replace(/^www\./, "");
     } catch { return false; }
   });
-  if (effLen >= 800) {
+  if (isArticleLike && effLen >= 800) {
     out.push(issue({
       ruleId: "geo.outbound-citations",
       category: "geo",
@@ -303,11 +303,11 @@ export function checkGeo(ctx) {
       verify: "无需为 SEO / GEO 目的复检。",
       conditions: "本条为信息说明，不构成建议或问题。"
     }));
-  } else if (llms && !llms.exists) {
+  } else if ([404, 410].includes(llms?.status)) {
     out.push(issue({
       ruleId: "geo.llms-txt-absent-ok",
       category: "geo",
-      severity: "passed",
+      severity: "info",
       confidence: "confirmed",
       title: "站点未提供 /llms.txt（这不是问题）",
       evidence: `${llms.url} 未返回 200。`,
