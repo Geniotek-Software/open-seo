@@ -1,3 +1,4 @@
+import { navigationPages } from "../geniotekNavigation";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { heat } from "@/serverFunctions/heat";
@@ -9,29 +10,6 @@ type Data = {
   limited: boolean;
   first: number | null;
   end: number;
-};
-const navigationPages = {
-  首页及一级导航: [
-    "/",
-    "/service",
-    "/project",
-    "/about",
-    "/academy",
-    "/partnership",
-  ],
-  Services: [
-    "/service/pricing",
-    "/service/product-sourcing",
-    "/service/manufacturing-sourcing",
-    "/service/product-launch",
-    "/service/launch-scale-support",
-    "/service/factory-audit",
-  ],
-  Resources: ["/hardware-guide"],
-  Partnership: [
-    "/partnership/design-studio",
-    "/partnership/preferred-manufacturing-network",
-  ],
 };
 const modes = ["点击热图", "滚动深度", "区域曝光"];
 const date = (n: number) => new Date(n).toLocaleString();

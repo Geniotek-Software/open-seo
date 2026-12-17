@@ -1,3 +1,4 @@
+import { navigationPages, navigationUrls } from "../../geniotekNavigation";
 import "./diagnosis.css";
 import { useQuery } from "@tanstack/react-query";
 import { aiTrendQueryOptions } from "../../ai-visibility/shared";
@@ -383,6 +384,38 @@ export function Workbench({
               });
             }}
           >
+            {projectId === "7b36e278-052e-440c-8383-fb984b0563d7" && (
+              <select
+                aria-label="导航页面"
+                className={control + " dx-navigation"}
+                value={navigationUrls.includes(url) ? url : ""}
+                onChange={(e) => setUrl(e.target.value)}
+              >
+                <option value="">自定义网址</option>
+                {Object.entries(navigationPages).map(([label, paths]) => (
+                  <optgroup key={label} label={label}>
+                    {paths.map((path) => (
+                      <option
+                        value={"https://www.geniotekdev.com" + path}
+                        key={path}
+                      >
+                        {path === "/"
+                          ? "首页"
+                          : path
+                              .split("/")
+                              .pop()
+                              ?.split("-")
+                              .map(
+                                (word) =>
+                                  word.charAt(0).toUpperCase() + word.slice(1),
+                              )
+                              .join(" ")}
+                      </option>
+                    ))}
+                  </optgroup>
+                ))}
+              </select>
+            )}
             <input
               aria-label="项目网址"
               required

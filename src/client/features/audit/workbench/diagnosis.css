@@ -97,6 +97,9 @@
   font-weight: 600;
   min-width: 106px;
 }
+.dx select.dx-navigation {
+  width: clamp(150px, 22vw, 265px);
+}
 .dx select.dx-history {
   font-size: 13px;
   width: 100%;
@@ -318,6 +321,9 @@
   }
 }
 @container (max-width:540px) {
+  .dx-form select.dx-navigation {
+    flex: 1 0 100%;
+  }
   .dx-form input {
     flex-basis: 100%;
   }
