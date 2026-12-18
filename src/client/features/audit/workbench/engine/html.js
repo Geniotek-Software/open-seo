@@ -172,9 +172,25 @@ function attr(attrs, ...names) {
   return "";
 }
 
+// Only honor explicit Framer hide rules in inline CSS. Unknown selectors stay visible.
+function hiddenHeadingClasses(tokens, width) {
+  const hidden = new Set();
+  const rule = /@media\s*(\((?:min|max)-width:\s*[\d.]+px\)(?:\s*and\s*\((?:min|max)-width:\s*[\d.]+px\))?)\s*\{\s*\.(hidden-[\w-]+)\s*\{\s*display:\s*none\s*!important\s*;?\s*\}/gi;
+  for (const token of tokens) {
+    if (token.inRaw !== "style") continue;
+    for (const [, query, name] of token.raw.matchAll(rule)) {
+      const min = query.match(/min-width:\s*([\d.]+)/i)?.[1] ?? 0;
+      const max = query.match(/max-width:\s*([\d.]+)/i)?.[1] ?? Infinity;
+      if (width >= Number(min) && width <= Number(max)) hidden.add(name);
+    }
+  }
+  return hidden;
+}
+
 export function parseHtml(html, options = {}) {
   const maxTextScan = options.maxTextScan || 1200000;
   const tokens = tokenize(html);
+  const hidden = hiddenHeadingClasses(tokens, options.width);
 
   const head = {
     title: null,
@@ -267,7 +283,8 @@ export function parseHtml(html, options = {}) {
       stats.tagCount++;
       elementIndex.push({ s: t.start, e: t.end, q: t.seq });
       if (t.type === "start" && !VOID_ELEMENTS.has(t.tag)) {
-        elementStack.push({ tag: t.tag, seq: t.seq, role: attr(t.attrs, "role") });
+        const hidesHeadings = hidden.size > 0 && (attr(t.attrs, "class") || "").split(/\s+/).some(c => hidden.has(c));
+        elementStack.push({ tag: t.tag, seq: t.seq, role: attr(t.attrs, "role"), hidesHeadings });
       }
       const tag = t.tag;
 
@@ -436,7 +453,7 @@ export function parseHtml(html, options = {}) {
       }
 
       // ---- 标题 ----
-      if (/^h[1-6]$/.test(tag)) {
+      if (/^h[1-6]$/.test(tag) && !elementStack.some(e => e.hidesHeadings)) {
         currentHeading = { level: Number(tag[1]), parts: [], start: t.start, end: t.end, id: attr(t.attrs, "id"), seq: t.seq };
       }
 

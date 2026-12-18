@@ -24,7 +24,9 @@ import { parseBacklinkTable, analyzeBacklinks } from "./engine/backlinks.js";
 
 export async function report(entry, raw, previous) {
   const { meta, html, site, urlChecks, expectedUrls } = JSON.parse(raw);
-  const doc = parseHtml(html);
+  const doc = parseHtml(html, {
+    width: entry.device === "mobile" ? 390 : 1440,
+  });
   const ctx = {
     isArticle: isArticlePage(doc, meta.finalUrl || entry.url),
     inputUrl: entry.url,

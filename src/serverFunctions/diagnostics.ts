@@ -57,7 +57,7 @@ export const diagnostics = createServerFn({ method: "POST" })
       return JSON.stringify(list.keys.map((k) => k.metadata));
     }
     if (data.action === "history") {
-      const list = await env.KV.list({ prefix, limit: 30 });
+      const list = await env.KV.list({ prefix, limit: 90 });
       return JSON.stringify({
         domain: context.project.domain,
         entries: list.keys.map((k) => ({

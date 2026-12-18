@@ -146,6 +146,7 @@ export function Workbench({
   const [marks, update] = useState<Mark[]>([]);
   const [previous, compare] = useState<Result>();
   const [group, filter] = useState(0);
+  const isGeniotek = projectId === "7b36e278-052e-440c-8383-fb984b0563d7";
   const latest =
     r &&
     history.find((x) => x.url === r.url && x.device === r.device)?.id === r.id;
@@ -298,18 +299,43 @@ export function Workbench({
     select(-1);
     show("");
   }
-  async function scan(target: string) {
+  async function scan(target: string, scanDevice = device) {
     const full = new URL(
       /^https?:\/\//i.test(target) ? target : "https://" + target,
     );
     full.hash = "";
     const { raw, ...entry } = JSON.parse(
       await diagnostics({
-        data: { projectId, device, url: full.href, action: "scan" },
+        data: { projectId, device: scanDevice, url: full.href, action: "scan" },
       }),
     );
-    setHistory((old) => [entry, ...old].slice(0, 30));
+    setHistory((old) => [entry, ...old].slice(0, 90));
     return { entry, raw };
+  }
+  async function scanNavigation() {
+    if (!r) return;
+    const jobs = isGeniotek
+      ? navigationUrls.flatMap((url) =>
+          (["desktop", "mobile"] as const).map((device) => ({ url, device })),
+        )
+      : r.links.map(({ url }) => ({ url, device }));
+    const rows: string[] = [];
+    for (const job of jobs) {
+      const label = job.device + " " + job.url;
+      show([...rows, "检测中 " + label].join("\n"));
+      try {
+        const { entry, raw } = await scan(job.url, job.device);
+        const page = await report(entry, raw, null);
+        if (!page.valid || page.ruleErrors.length)
+          throw Error("采集或分析不完整");
+        rows.push(
+          label + " · SEO " + page.seo?.total + " · GEO " + page.geo.total,
+        );
+      } catch (e) {
+        rows.push(label + " · 未完成 " + (e instanceof Error ? e.message : ""));
+      }
+      show(rows.join("\n"));
+    }
   }
   async function analysis() {
     if (!r) return;
@@ -388,7 +414,7 @@ export function Workbench({
               });
             }}
           >
-            {projectId === "7b36e278-052e-440c-8383-fb984b0563d7" && (
+            {isGeniotek && (
               <select
                 aria-label="导航页面"
                 className={control + " dx-navigation"}
@@ -526,7 +552,8 @@ export function Workbench({
                 <details>
                   <summary>查看 SEO / GEO 各维度得分 · {r.pageType}</summary>
                   <p>
-                    通过计 1，建议优化计 0.5，阻断计
+                    标题按内联 Framer 隐藏规则筛选（桌面 1440px、移动
+                    390px），不含脚本渲染。通过计 1，建议优化计 0.5，阻断计
                     0。按有效维度等权平均，参考信息与待核实项不计分。历史快照按当前规则重算，分数不代表排名或实际引用率。
                   </p>
                   <div className="dx-bars">
@@ -745,33 +772,14 @@ export function Workbench({
                 <button className={control} onClick={() => run(analysis)}>
                   发送正文给 DeepSeek 分析（可能计费）
                 </button>
-                {!!r.links.length && (
+                {(isGeniotek || !!r.links.length) && (
                   <button
                     className={control}
-                    onClick={() =>
-                      run(async () => {
-                        const rows = [];
-                        for (const l of r.links) {
-                          try {
-                            const { entry, raw } = await scan(l.url);
-                            const page = await report(entry, raw, null);
-                            if (!page.valid) throw Error("采集不完整");
-                            rows.push(
-                              l.url +
-                                " · SEO " +
-                                page.seo?.total +
-                                " · GEO " +
-                                page.geo.total,
-                            );
-                          } catch {
-                            rows.push(l.url + " · 未完成");
-                          }
-                          show(rows.join("\n"));
-                        }
-                      })
-                    }
+                    onClick={() => run(scanNavigation)}
                   >
-                    扫描导航页（{r.links.length}）
+                    {isGeniotek
+                      ? "复检全部导航页（15 页 × 桌面和移动）"
+                      : "扫描导航页（" + r.links.length + "）"}
                   </button>
                 )}
               </div>

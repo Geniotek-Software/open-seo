@@ -147,3 +147,65 @@ test("AI crawler access uses page paths and excludes training choices from score
     expect.objectContaining({ title: "AI 搜索爬虫", rank: 1 }),
   );
 });
+
+test("Framer media queries exclude only hidden headings for each device", async () => {
+  const raw = capture(`<head><style>
+ @media(min-width: 810px){.hidden-large{display:none!important}}
+ @media(max-width: 809.98px){.hidden-small{display:none!important}}
+ @media(min-width: 810px) and (max-width:1199px){.hidden-mid{display:none!important}}
+ </style></head><body><div class="other hidden-small"><section><h1>Desktop</h1></section></div>
+ <h1 class="hidden-large">Mobile</h1><div class="hidden-mid"><h2>Common</h2></div>
+ <h4 class="hidden-small">Desktop question</h4></body>`);
+  const desktop = await report(entry, raw, null);
+  const mobile = await report({ ...entry, device: "mobile" }, raw, null);
+  expect(desktop.doc.headings.map((h: { text: string }) => h.text)).toEqual([
+    "Desktop",
+    "Common",
+    "Desktop question",
+  ]);
+  expect(mobile.doc.headings.map((h: { text: string }) => h.text)).toEqual([
+    "Mobile",
+    "Common",
+  ]);
+  expect(
+    mobile.checks.some((x: { title: string }) => x.title.includes("跳跃")),
+  ).toBe(false);
+  expect(
+    desktop.checks.some((x: { title: string }) => x.title.includes("跳跃")),
+  ).toBe(true);
+});
+test("nested starting prices count per offer without masking missing prices or currency", async () => {
+  const scan = async (spec: object) => {
+    const offer = { "@type": "Offer", priceSpecification: spec };
+    const data = {
+      "@type": "Service",
+      offers: [{ "@type": "Offer", price: 100, priceCurrency: "USD" }, offer],
+    };
+    const r = await report(
+      entry,
+      capture(
+        '<script type="application/ld+json">' +
+          JSON.stringify(data) +
+          "</script><body>Service</body>",
+      ),
+      null,
+    );
+    return r.checks
+      .filter((x: { title: string }) => x.title.startsWith("Offer 缺少"))
+      .map((x: { title: string }) => x.title);
+  };
+  expect(
+    await scan({
+      "@type": "PriceSpecification",
+      minPrice: 9800,
+      priceCurrency: "USD",
+    }),
+  ).toEqual([]);
+  expect(await scan({ price: 0, priceCurrency: "USD" })).toEqual([]);
+  expect(await scan({ minPrice: "", priceCurrency: "USD" })).toEqual([
+    "Offer 缺少必要字段：price",
+  ]);
+  expect(await scan({ minPrice: 5000 })).toEqual([
+    "Offer 缺少必要字段：priceCurrency",
+  ]);
+});

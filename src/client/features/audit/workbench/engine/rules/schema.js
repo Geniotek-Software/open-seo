@@ -37,6 +37,16 @@ const RECOMMENDED_FIELDS = {
   WebSite: ["potentialAction"]
 };
 
+function offerHasField(offer, field) {
+  const specs = [offer.priceSpecification].flat().filter(Boolean);
+  if (field === "priceCurrency") {
+    return [offer, ...specs].some(s => typeof s.priceCurrency === "string" && s.priceCurrency.trim());
+  }
+  const prices = [offer.price, ...specs.flatMap(s => [s.price, s.minPrice])];
+  return prices.some(p => (typeof p === "number" || (typeof p === "string" && p.trim())) &&
+    Number.isFinite(Number(p)) && Number(p) >= 0);
+}
+
 function collectTypes(node, acc = new Set(), depth = 0) {
   if (!node || depth > 8) return acc;
   if (Array.isArray(node)) {
@@ -172,7 +182,9 @@ export function checkSchema(ctx) {
     const missingSet = new Set();
     for (const node of nodes) {
       for (const field of required) {
-        if (node[field] === undefined || node[field] === null || node[field] === "") missingSet.add(field);
+        const missing = type === "Offer" ? !offerHasField(node, field)
+          : node[field] === undefined || node[field] === null || node[field] === "";
+        if (missing) missingSet.add(field);
       }
     }
     if (missingSet.size) {
