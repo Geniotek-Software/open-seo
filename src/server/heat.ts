@@ -43,12 +43,15 @@ export type HeatCount = {
   metric: string;
   n: number;
 };
+const dailyRegions = ["ES", "GB", "NL"];
 export function basicRegion(country?: string, region?: string) {
   if (country === "US")
     return "AK AL AR AZ CO CT DC DE FL GA HI IA ID IN KS KY LA MA ME MI MN MO MS NC ND NE NJ NM NY OH OK OR RI SC SD TN TX UT VA VT WA WI WV WY"
       .split(" ")
       .includes(region ?? "");
-  return ["AU", "HK", "JP", "NZ", "SG"].includes(country ?? "");
+  return ["AU", "HK", "JP", "NZ", "SG", ...dailyRegions].includes(
+    country ?? "",
+  );
 }
 export const period = 30 * 86400000;
 export async function setup(db: D1Database) {
@@ -74,7 +77,10 @@ export async function heatRequest(req: Request, db: D1Database) {
   const paths = Object.values(navigationPages).flat();
   if (req.method === "GET")
     return new Response(
-      tracker.replace('"__HEAT_POLICY__"', JSON.stringify({ basic, paths })),
+      tracker.replace(
+        '"__HEAT_POLICY__"',
+        JSON.stringify({ basic, paths, skipAreas: cf?.country === "ES" }),
+      ),
       {
         headers: {
           "Content-Type": "application/javascript; charset=utf-8",
@@ -121,7 +127,7 @@ export async function heatRequest(req: Request, db: D1Database) {
   const v = parsed.data;
   if (!paths.includes(v.path)) return reply(400);
   if (v.tier === "basic") {
-    if (!basic) return reply(403);
+    if (!basic || (cf?.country === "ES" && v.areas.length)) return reply(403);
     if (
       v.width % 100 ||
       v.height % 500 ||
@@ -145,6 +151,9 @@ export async function heatRequest(req: Request, db: D1Database) {
     }
     await setup(db);
     const now = Date.now();
+    const interval = dailyRegions.includes(cf?.country ?? "")
+      ? 86400000
+      : 3600000;
     const result = await db
       .prepare(
         `INSERT INTO geniotek_heat_counts
@@ -153,7 +162,7 @@ export async function heatRequest(req: Request, db: D1Database) {
       ON CONFLICT DO UPDATE SET n=n+excluded.n`,
       )
       .bind(
-        Math.floor(now / 3600000) * 3600000,
+        Math.floor(now / interval) * interval,
         v.path,
         v.width < 768 ? "mobile" : "desktop",
         v.width,

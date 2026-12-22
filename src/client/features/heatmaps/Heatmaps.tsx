@@ -344,6 +344,8 @@ export function Heatmaps({ projectId }: { projectId: string }) {
           <p>
             按视窗宽度和页面高度近似分组，坐标叠加在最近 24
             小时的页面快照上。动态内容和改版可能导致偏移。
+            英国、荷兰和西班牙的基础统计按 UTC 自然日汇总，最近 24 小时和 7
+            天可能少计起始日的部分数据。西班牙基础统计不含区域曝光。
           </p>
           <details open>
             <summary>

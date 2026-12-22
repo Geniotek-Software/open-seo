@@ -37,13 +37,13 @@ test("rejects private payloads, full URLs and invalid coordinates", () => {
 });
 
 test("basic mode is opt-in outside reviewed regions", () => {
-  for (const country of ["AU", "HK", "JP", "NZ", "SG"])
+  for (const country of ["AU", "ES", "GB", "HK", "JP", "NL", "NZ", "SG"])
     expect(basicRegion(country)).toBe(true);
   for (const state of "AK AL AR AZ CO CT DC DE FL GA HI IA ID IN KS KY LA MA ME MI MN MO MS NC ND NE NJ NM NY OH OK OR RI SC SD TN TX UT VA VT WA WI WV WY".split(
     " ",
   ))
     expect(basicRegion("US", state)).toBe(true);
-  for (const country of [undefined, "XX", "DE", "US", "GB", "FR"])
+  for (const country of [undefined, "XX", "DE", "US", "FR"])
     expect(basicRegion(country)).toBe(false);
   for (const code of "CA IL MD MT NH NV PA PR XX".split(" "))
     expect(basicRegion("US", code)).toBe(false);

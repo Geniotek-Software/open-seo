@@ -137,6 +137,7 @@
       view.depth = depth;
       dirty = true;
     }
+    if (view.tier === "basic" && policy.skipAreas) return;
     if (!view.areas.length && Date.now() - started > 1800) {
       regions = [
         ...document.querySelectorAll(
@@ -230,7 +231,7 @@
     prefs.style.cssText =
       "padding:20px;max-width:760px;margin:auto;color:#172035;background:white;font:16px/1.5 sans-serif";
     prefs.innerHTML =
-      '<strong>Optional heatmap analytics</strong><p>To improve this site, OpenSEO measures clicks, scroll depth and section visibility on selected pages without tracking cookies or cross-page IDs. Where enabled, basic mode counts coarse click grids, scroll bands and section exposure in aggregate only, with no visitor or page-view ID. Geniotek uses Cloudflare for processing, potentially outside your country. Network requests expose your IP to this provider. No IP is stored in heatmap counters. Statistics are for site improvement only, not advertising. Allow enables detailed measurements. Decline stops both modes. Your preference is saved on this browser. You can change it here anytime.</p><button type="button">Decline heatmaps</button> <button type="button">Allow heatmaps</button><p role="status"></p>';
+      '<strong>Optional heatmap analytics</strong><p>To improve this site, OpenSEO measures clicks, scroll depth and section visibility on selected pages without tracking cookies or cross-page IDs. Where enabled, basic mode counts coarse click grids, scroll bands and section exposure in aggregate only, with no visitor or page-view ID. Geniotek uses Cloudflare for processing, potentially outside your country. Network requests expose your IP to this provider. No IP is stored in heatmap counters. Geniotek relies on its legitimate interest in improving public content, with no advertising use. In Spain, basic counts exclude section exposure. UK, Dutch and Spanish basic statistics are grouped daily during the 30-day comparison. You can object at any time using Decline heatmaps. Allow enables detailed measurements. Decline stops both modes. Your preference is saved on this browser. You can change it here anytime.</p><button type="button">Decline heatmaps</button> <button type="button">Allow heatmaps</button><p role="status"></p>';
     const buttons = prefs.querySelectorAll("button");
     for (const button of buttons)
       button.style.cssText =
@@ -287,7 +288,9 @@
     notice.style.cssText =
       "padding:12px;text-align:center;background:white;color:#172035;font:14px/1.5 sans-serif";
     notice.innerHTML =
-      'Geniotek uses aggregate click, scroll and section statistics to improve this site. Cloudflare may process requests overseas. <a href="/privacy" style="text-decoration:underline">Privacy</a> <button type="button" style="padding:6px 10px;cursor:pointer">Opt out</button>';
+      "Geniotek uses aggregate click and scroll statistics" +
+      (policy.skipAreas ? "" : " and section exposure") +
+      ' to improve this site. Cloudflare may process requests overseas. <a href="/privacy" style="text-decoration:underline">Privacy</a> <button type="button" style="padding:6px 10px;cursor:pointer">Opt out</button>';
     notice.querySelector("button").onclick = () => buttons[0].click();
     function syncNotice() {
       if (tier() !== "basic" || !policy.paths.includes(location.pathname)) {
