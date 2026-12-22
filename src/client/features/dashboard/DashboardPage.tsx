@@ -1,5 +1,5 @@
+import { rankSummariesQueryOptions } from "@/client/features/rank-tracking/queries";
 import { useRef } from "react";
-import { cn } from "cn";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { WarningIcon, LinkIcon, GearSixIcon } from "@phosphor-icons/react";
@@ -11,6 +11,7 @@ import {
   PageFrame,
   PageHead,
   SectionMessage,
+  SkeletonRows,
   useLozenge,
 } from "@/client/components/optic";
 import type { dashboardSiteTabSchema } from "@/types/schemas/dashboard";
@@ -23,12 +24,12 @@ import {
 } from "./DashboardAgentCard";
 import { WorkspaceMergeBanner } from "./WorkspaceMergeBanner";
 import { SearchPanel } from "./SearchPanel";
-import { Ga4Card } from "./Ga4Card";
-import { RankingsPanel, rankSummariesQueryOptions } from "./RankingsPanel";
-
+import { AnalyticsCard } from "./AnalyticsCard";
+import { RankingsPanel } from "./RankingsPanel";
 import { DashboardLinkActivity } from "./DashboardLinkActivity";
 import { DashboardKeywords } from "./DashboardKeywords";
 import { DashboardBacklinks } from "./DashboardBacklinks";
+import { OverviewSkeleton, DashboardPlaceholder } from "./DashboardSkeleton";
 import { Ghost } from "./parts";
 
 type Tab = z.infer<typeof dashboardSiteTabSchema>;
@@ -213,7 +214,7 @@ export function DashboardPage({
   }
 
   const gscConnected = activation.gsc.connected;
-  const ga4Connected = activation.ga4.connected;
+  const analyticsProvider = activation.analytics.provider;
   const agentConnected = isAgentConnected(activation);
   // An agent is connected, but no one in the organization has used OpenSEO
   // from one yet.
@@ -279,10 +280,17 @@ export function DashboardPage({
               connected={gscConnected}
               siteUrl={activation.gsc.siteUrl}
             />
-            {ga4Connected || !activation.ga4.cardDismissedAt ? (
-              <Ga4Card projectId={projectId} connected={ga4Connected} />
+            {analyticsProvider || !activation.analytics.cardDismissedAt ? (
+              <AnalyticsCard
+                projectId={projectId}
+                provider={analyticsProvider}
+              />
             ) : null}
-            <RankingsPanel projectId={projectId} domain={activation.domain} />
+            {rankSummariesQuery.isPending ? (
+              <DashboardPlaceholder card="stats" />
+            ) : (
+              <RankingsPanel projectId={projectId} domain={activation.domain} />
+            )}
             <section className="o-panel o-thick o-cast flex min-w-0 flex-col gap-3 p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-sm font-semibold">SEO / GEO Live Audit</h2>
@@ -488,62 +496,33 @@ function RefreshError({
   );
 }
 
-const SKELETON_CARDS = [
-  "steps",
-  "connect",
-  "connect",
-  "stats",
-  "stats",
-] as const;
-
 /** The dashboard before its data arrives; the landing redirect shows it too. */
 export function DashboardSkeleton({ tab = "overview" }: { tab?: Tab }) {
   return (
     <div className="o-area-dashboard" aria-busy>
       <PageFrame
-        head={<PageHead title="Dashboard" />}
+        head={
+          <PageHead
+            title="Dashboard"
+            actions={<Ghost width={128} height={28} />}
+          />
+        }
         band={<ViewTabs value={tab} />}
       >
-        {/* The overview's fixed order: Get started, the two connection
-            cards, then Rankings and Site health. Each ghost keeps its card's
-            height, so nothing jumps when the page lands. */}
-        <div className="o-dash-grid" aria-hidden>
-          {SKELETON_CARDS.map((card, index) => (
-            <section
-              key={index}
-              className={cn(
-                "o-panel o-thick o-cast o-dash-panel o-dash-skel",
-                card === "steps" && "o-wide",
-              )}
-              data-card={card}
-            >
-              <header className="o-dash-head">
-                <Ghost width={card === "steps" ? 120 : 140} />
-              </header>
-              <div className="o-dash-body">
-                {card === "stats" ? (
-                  <div className="o-dash-stats">
-                    {[64, 56, 72].map((w, i) => (
-                      <div key={i} className="o-stat">
-                        <Ghost width={72} height={6} />
-                        <Ghost
-                          width={w}
-                          height={14}
-                          className="o-dash-ghost-v"
-                        />
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="o-dash-ghost-lines">
-                    <Ghost width={card === "steps" ? 360 : 220} />
-                    <Ghost width={card === "steps" ? 280 : 160} />
-                  </div>
-                )}
-              </div>
-            </section>
-          ))}
-        </div>
+        {tab === "overview" ? (
+          <OverviewSkeleton />
+        ) : (
+          <section className="o-panel o-thick o-cast">
+            <header className="o-res-head">
+              <Ghost width={140} />
+            </header>
+            <SkeletonRows
+              label={
+                tab === "keywords" ? "Loading keywords" : "Loading backlinks"
+              }
+            />
+          </section>
+        )}
       </PageFrame>
     </div>
   );

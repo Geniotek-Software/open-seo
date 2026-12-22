@@ -4,7 +4,7 @@ import {
   type Ga4RunReportRequest,
 } from "@/server/lib/ga4Client";
 import { normalizeGa4Response } from "@/server/features/ga4/services/Ga4ReportNormalization";
-import { resolveGa4DateRange } from "@/server/features/ga4/services/Ga4ReportingService";
+import { resolveReportDateRange } from "@/server/features/analytics/analyticsDates";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireProjectContext } from "./middleware";
@@ -57,7 +57,7 @@ export const dailyTraffic = createServerFn({ method: "POST" })
       context.projectId,
     );
     if (!connection) return null;
-    const { resolvedDateRange: range } = resolveGa4DateRange(
+    const { resolvedDateRange: range } = resolveReportDateRange(
       data,
       connection.propertyTimeZone,
     );

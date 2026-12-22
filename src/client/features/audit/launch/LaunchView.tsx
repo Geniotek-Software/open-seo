@@ -1,3 +1,5 @@
+import { ConfigureAuditSchedule } from "../AuditScheduleDialog";
+import { AuditScheduleSummary } from "../AuditScheduleSummary";
 import { useRef } from "react";
 import { Workbench } from "../workbench/Workbench";
 import {
@@ -47,12 +49,14 @@ export function LaunchView({
         head={
           <PageHead
             title="Site Audit"
+            actions={<ConfigureAuditSchedule projectId={projectId} />}
             description="Crawl a site for broken pages, weak titles and pages search engines can't index, then fix the worst first."
           />
         }
         band={<LaunchBar controller={controller} inputRef={inputRef} />}
       >
         <Workbench key={projectId} projectId={projectId} initialUrl={initialUrl} />
+        <AuditScheduleSummary projectId={projectId} controller={controller} />
         <AuditsPanel
           projectId={projectId}
           historyQuery={controller.historyQuery}

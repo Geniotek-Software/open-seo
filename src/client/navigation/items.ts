@@ -1,20 +1,88 @@
 import {
   BookmarkSimpleIcon,
-  TerminalWindowIcon,
   BrainIcon,
   ChartLineIcon,
-  FireIcon,
+  ChatCenteredIcon,
+  ChatsCircleIcon,
   ClipboardTextIcon,
   FileTextIcon,
+  FireIcon,
   GlobeIcon,
-  SquaresFourIcon,
   LinkIcon,
-  ChatCenteredIcon,
   MagnifyingGlassIcon,
+  MapPinIcon,
+  SquaresFourIcon,
+  TerminalWindowIcon,
   TrendUpIcon,
 } from "@phosphor-icons/react";
 import { linkOptions } from "@tanstack/react-router";
 import { GoogleGlyphMuted } from "@/client/features/gsc/GoogleGlyph";
+
+export enum Tool {
+  Keywords = "Keywords",
+  RankTracking = "Rank Tracking",
+  AiVisibility = "AI Visibility",
+}
+
+export const toolTabs = {
+  [Tool.Keywords]: [
+    { label: "Research", to: "/p/$projectId/keywords", icon: null },
+    { label: "Saved Keywords", to: "/p/$projectId/saved", icon: null },
+  ],
+  [Tool.RankTracking]: [
+    {
+      label: "Google Search",
+      to: "/p/$projectId/rank-tracking",
+      icon: MagnifyingGlassIcon,
+    },
+    { label: "Google Maps", to: "/p/$projectId/local-seo", icon: MapPinIcon },
+  ],
+  [Tool.AiVisibility]: [
+    {
+      label: "Research",
+      to: "/p/$projectId/ai-visibility/research",
+      icon: MagnifyingGlassIcon,
+    },
+    {
+      label: "Explorer",
+      to: "/p/$projectId/prompt-explorer",
+      icon: ChatCenteredIcon,
+    },
+    {
+      label: "Tracking",
+      to: "/p/$projectId/ai-visibility",
+      icon: ChartLineIcon,
+    },
+  ],
+} as const;
+
+type TabRoute = (typeof toolTabs)[Tool][number]["to"];
+
+function tabKey(projectId: string, tool: Tool) {
+  return `openseo:tab:${projectId}:${tool}`;
+}
+
+// Only an explicit tab choice changes the sidebar destination. Following a
+// deep link, including a link to another project's report, never changes it.
+export function rememberTab(projectId: string, tool: Tool, to: TabRoute) {
+  try {
+    localStorage.setItem(tabKey(projectId, tool), to);
+  } catch {
+    // Navigation still works when browser storage is unavailable.
+  }
+}
+
+function sidebarDestination(projectId: string, tool: Tool) {
+  const tabs = toolTabs[tool];
+  const initial =
+    tool === Tool.AiVisibility ? "/p/$projectId/ai-visibility" : tabs[0].to;
+  try {
+    const saved = localStorage.getItem(tabKey(projectId, tool));
+    return tabs.find((tab) => tab.to === saved)?.to ?? initial;
+  } catch {
+    return initial;
+  }
+}
 
 const projectNavItems = [
   {
@@ -123,7 +191,10 @@ function getProjectNavItems(projectId: string) {
   );
 }
 
-export function getProjectNavGroups(projectId: string) {
+export function getProjectNavGroups(
+  projectId: string,
+  hasAgentAccess = false,
+) {
   const all = getProjectNavItems(projectId);
   const byPath = (path: (typeof projectNavItems)[number]["to"]) =>
     all.find((i) => i.to === path)!;
@@ -131,7 +202,19 @@ export function getProjectNavGroups(projectId: string) {
   return [
     {
       label: "Overview",
-      items: [byPath("/p/$projectId")],
+      items: [
+        byPath("/p/$projectId"),
+        ...(hasAgentAccess
+          ? [
+              linkOptions({
+                to: "/agent" as const,
+                label: "Agent",
+                icon: ChatsCircleIcon,
+                search: { project: projectId },
+              }),
+            ]
+          : []),
+      ],
     },
     {
       label: "Analytics",
@@ -140,14 +223,20 @@ export function getProjectNavGroups(projectId: string) {
         byPath("/p/$projectId/search-performance"),
         byPath("/p/$projectId/heatmaps"),
         byPath("/p/$projectId/audit"),
-        byPath("/p/$projectId/rank-tracking"),
+        {
+          ...byPath("/p/$projectId/rank-tracking"),
+          to: sidebarDestination(projectId, Tool.RankTracking),
+        },
         byPath("/p/$projectId/saved"),
       ],
     },
     {
       label: "Research",
       items: [
-        byPath("/p/$projectId/keywords"),
+        {
+          ...byPath("/p/$projectId/keywords"),
+          to: sidebarDestination(projectId, Tool.Keywords),
+        },
         byPath("/p/$projectId/domain"),
         byPath("/p/$projectId/backlinks"),
       ],
