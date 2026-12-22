@@ -6,7 +6,7 @@ const pct = z.number().min(0).max(100);
 const coord = z.number().int().min(0).max(1000);
 export const capture = z
   .object({
-    tier: z.enum(["basic", "consented"]).optional(),
+    tier: z.literal("consented").optional(),
     id: z.string().uuid(),
     path: z
       .string()
@@ -30,9 +30,31 @@ export const capture = z
       .max(40),
   })
   .strict();
-export type View = z.infer<typeof capture>;
+const coarse = capture
+  .omit({ id: true })
+  .extend({ tier: z.literal("basic") })
+  .strict();
+export type View = Omit<z.infer<typeof capture>, "tier"> & {
+  tier?: "basic" | "consented";
+};
+export type HeatCount = {
+  width: number;
+  height: number;
+  metric: string;
+  n: number;
+};
+export function basicRegion(country?: string, region?: string) {
+  if (country === "US")
+    return ["CO", "CT", "DE", "OR", "TX", "UT", "VA"].includes(region ?? "");
+  return ["AU", "NZ", "HK"].includes(country ?? "");
+}
 export const period = 30 * 86400000;
 export async function setup(db: D1Database) {
+  await db
+    .prepare(
+      "CREATE TABLE IF NOT EXISTS geniotek_heat_counts (bucket INTEGER, path TEXT, device TEXT, width INTEGER, height INTEGER, metric TEXT, n INTEGER, PRIMARY KEY(path,device,bucket,width,height,metric)) WITHOUT ROWID",
+    )
+    .run();
   await db
     .prepare(
       "CREATE TABLE IF NOT EXISTS geniotek_heat_v1 (id TEXT PRIMARY KEY, at INTEGER NOT NULL, path TEXT NOT NULL, device TEXT NOT NULL, data TEXT NOT NULL)",
@@ -44,8 +66,7 @@ export async function heatRequest(req: Request, db: D1Database) {
     req as Request & { cf?: { country?: string; regionCode?: string } }
   ).cf;
   const basic =
-    cf?.country === "US" &&
-    cf.regionCode === "TX" &&
+    basicRegion(cf?.country, cf?.regionCode) &&
     req.headers.get("sec-gpc") !== "1" &&
     req.headers.get("dnt") !== "1";
   const paths = Object.values(navigationPages).flat();
@@ -93,7 +114,7 @@ export async function heatRequest(req: Request, db: D1Database) {
   const json = await new Response(bytes.subarray(0, length))
     .json()
     .catch(() => null);
-  const parsed = capture.safeParse(json);
+  const parsed = z.union([coarse, capture]).safeParse(json);
   if (!parsed.success) return reply(400);
   const v = parsed.data;
   if (!paths.includes(v.path)) return reply(400);
@@ -107,6 +128,40 @@ export async function heatRequest(req: Request, db: D1Database) {
       v.areas.some((a) => a.name !== "Section" || a.top % 5 || a.size % 5)
     )
       return reply(400);
+    const counts: Record<string, number> = {
+      views: 1,
+      ["depth:" + v.depth]: 1,
+    };
+    for (const [x, y] of v.points) {
+      const k = "click:" + x + ":" + y;
+      counts[k] = (counts[k] ?? 0) + 1;
+    }
+    for (const a of v.areas) {
+      const k = a.top + ":" + a.size;
+      counts["area:" + k] = 1;
+      if (a.seen) counts["seen:" + k] = 1;
+    }
+    await setup(db);
+    const now = Date.now();
+    const result = await db
+      .prepare(
+        `INSERT INTO geniotek_heat_counts
+      SELECT ?,?,?,?, ?,key,value FROM json_each(?)
+      WHERE ? < (SELECT min(at) FROM geniotek_heat_v1)+?
+      ON CONFLICT DO UPDATE SET n=n+excluded.n`,
+      )
+      .bind(
+        Math.floor(now / 3600000) * 3600000,
+        v.path,
+        v.width < 768 ? "mobile" : "desktop",
+        v.width,
+        v.height,
+        JSON.stringify(counts),
+        now,
+        period,
+      )
+      .run();
+    return reply(result.meta.changes ? 204 : 409);
   }
   await setup(db);
   const result = await db

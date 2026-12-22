@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { stats } from "./stats";
-import { capture } from "@/server/heat";
+import { capture, basicRegion } from "@/server/heat";
 const v = capture.parse({
   id: crypto.randomUUID(),
   path: "/",
@@ -34,4 +34,34 @@ test("rejects private payloads, full URLs and invalid coordinates", () => {
     { points: [[1001, 10]] },
   ])
     expect(capture.safeParse({ ...v, ...extra }).success).toBe(false);
+});
+
+test("basic mode is opt-in outside reviewed regions", () => {
+  for (const country of ["AU", "NZ", "HK"])
+    expect(basicRegion(country)).toBe(true);
+  for (const state of ["CO", "CT", "DE", "OR", "TX", "UT", "VA"])
+    expect(basicRegion("US", state)).toBe(true);
+  for (const country of [undefined, "XX", "DE", "US", "GB", "FR"])
+    expect(basicRegion(country)).toBe(false);
+  expect(basicRegion("US", "CA")).toBe(false);
+  expect(basicRegion("CA", "TX")).toBe(false);
+});
+test("merges aggregate counters with historic views without reconstructing individuals", () => {
+  const counts = Object.entries({
+    views: 3,
+    "depth:75": 2,
+    "depth:20": 1,
+    "click:50:80": 3,
+    "area:0:10": 3,
+    "seen:0:10": 2,
+  }).map(([metric, n]) => ({ metric, n, width: 1400, height: 4000 }));
+  const s = stats([v], "", counts);
+  expect(s).toMatchObject({ samples: 4, basic: 3, total: 5 });
+  expect(s.scroll[9].rate).toBe(75);
+  expect(s.scroll[14].rate).toBe(50);
+  expect(s.areas.find((a) => a.name === "Grid")).toMatchObject({
+    n: 3,
+    seen: 2,
+  });
+  expect(stats([], "", counts).samples).toBe(3);
 });

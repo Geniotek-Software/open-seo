@@ -75,7 +75,14 @@ export const heat = createServerFn({ method: "POST" })
       )
       .bind(data.path, data.device, from, end)
       .all<{ data: string }>();
+    const counts = await db
+      .prepare(
+        "SELECT width,height,metric,sum(n) AS n FROM geniotek_heat_counts WHERE path=? AND device=? AND bucket>=? AND bucket<? GROUP BY width,height,metric",
+      )
+      .bind(data.path, data.device, Math.floor(from / 3600000) * 3600000, end)
+      .all();
     return JSON.stringify({
+      counts: counts.results,
       first,
       end,
       limited: rows.results.length > 1000,

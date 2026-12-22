@@ -2,11 +2,12 @@ import { navigationPages } from "../geniotekNavigation";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { heat } from "@/serverFunctions/heat";
-import type { View } from "@/server/heat";
+import type { View, HeatCount } from "@/server/heat";
 import { stats } from "./stats";
 import "./heat.css";
 type Data = {
   views: View[];
+  counts?: HeatCount[];
   limited: boolean;
   first: number | null;
   end: number;
@@ -48,10 +49,8 @@ export function Heatmaps({ projectId }: { projectId: string }) {
     return () => URL.revokeObjectURL(url);
   }, [shot.data]);
   const d = result.data;
-  const { views, selected, variants, dots, total, scroll, areas } = stats(
-    d?.views ?? [],
-    layout,
-  );
+  const { samples, basic, selected, variants, dots, total, scroll, areas } =
+    stats(d?.views ?? [], layout, d?.counts);
   const [ref, setRef] = useState("");
   const metrics = [
     total,
@@ -150,7 +149,7 @@ export function Heatmaps({ projectId }: { projectId: string }) {
               <small>
                 {device === "mobile" ? "移动" : "桌面"} · 页面浏览样本
               </small>
-              <h2>{views.length || "—"}</h2>
+              <h2>{samples || "—"}</h2>
               {variants.length > 0 && (
                 <select
                   aria-label="布局分组"
@@ -167,16 +166,21 @@ export function Heatmaps({ projectId }: { projectId: string }) {
                   ))}
                 </select>
               )}
-              {views.length > 0 && (
+              {samples > 0 && (
                 <small>
                   {"\u57fa\u7840 "}
-                  {views.filter((v) => v.tier === "basic").length}
+                  {basic}
                   {" \u00b7 \u5df2\u540c\u610f "}
-                  {views.filter((v) => v.tier !== "basic").length}
+                  {samples - basic}
+                </small>
+              )}
+              {basic > 0 && (
+                <small>
+                  {"\u805a\u5408\u6837\u672c\u6309\u6574\u70b9\u5206\u6876"}
                 </small>
               )}
               {d.limited && <p>仅显示最新 1,000 次浏览。</p>}
-              {!views.length ? (
+              {!samples ? (
                 <p>此筛选下暂无真实样本，页面仅展示快照。</p>
               ) : mode === 0 ? (
                 <>
@@ -259,7 +263,7 @@ export function Heatmaps({ projectId }: { projectId: string }) {
                     style={{ maxWidth: device === "mobile" ? 390 : 1440 }}
                   >
                     <img src={img} alt={"网页快照 " + path} />
-                    {!!views.length && (
+                    {!!samples && (
                       <div
                         className="hm-layer"
                         style={{ opacity: opacity / 100 }}
@@ -348,7 +352,7 @@ export function Heatmaps({ projectId }: { projectId: string }) {
             </summary>
             <p>
               {targets[mode]} · OpenSEO{" "}
-              {views.length && current != null ? current : "—"}　 Clarity{" "}
+              {samples && current != null ? current : "—"}　 Clarity{" "}
               <input
                 type="number"
                 min="0"
@@ -357,7 +361,7 @@ export function Heatmaps({ projectId }: { projectId: string }) {
                 onChange={(e) => setRef(e.target.value)}
               />
               　
-              {ref && +ref >= 0 && views.length > 0 && current != null
+              {ref && +ref >= 0 && samples > 0 && current != null
                 ? "差值 " +
                   (current - Number(ref)).toFixed(1) +
                   (mode ? " 个百分点" : " 次")

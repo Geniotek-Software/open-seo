@@ -1,11 +1,14 @@
-import type { View } from "@/server/heat";
-export function stats(all: View[], layout: string) {
-  const version = (v: View) =>
+import type { View, HeatCount } from "@/server/heat";
+export function stats(all: View[], layout: string, counts: HeatCount[] = []) {
+  const version = (v: Pick<View, "width" | "height">) =>
     Math.round(v.width / 100) * 100 + " × " + Math.round(v.height / 500) * 500;
-  const variants = [...new Set(all.map(version))].sort(
-    (a, b) =>
-      all.filter((v) => version(v) === b).length -
-      all.filter((v) => version(v) === a).length,
+  const sizes = new Map<string, number>();
+  for (const v of all) sizes.set(version(v), (sizes.get(version(v)) ?? 0) + 1);
+  for (const c of counts)
+    if (c.metric === "views")
+      sizes.set(version(c), (sizes.get(version(c)) ?? 0) + c.n);
+  const variants = [...sizes.keys()].sort(
+    (a, b) => sizes.get(b)! - sizes.get(a)!,
   );
   const selected = variants.includes(layout) ? layout : variants[0];
   const views = all.filter((v) => version(v) === selected);
@@ -27,6 +30,31 @@ export function stats(all: View[], layout: string) {
       areas.set(k, item);
     }
   }
+  const samples = sizes.get(selected) ?? 0;
+  const basic = samples - views.filter((v) => v.tier !== "basic").length;
+  const bins = new Map(
+    counts.filter((c) => version(c) === selected).map((c) => [c.metric, c.n]),
+  );
+  const histogram = new Map<number, number>();
+  for (const [key, n] of bins) {
+    const [kind, x, y] = key.split(":");
+    if (kind === "depth") histogram.set(Number(x), n);
+    if (kind === "click") {
+      const k =
+        Math.floor((Number(x) + 25) / 30) +
+        ":" +
+        Math.floor((Number(y) + 5) / 5);
+      clicks.set(k, (clicks.get(k) ?? 0) + n);
+    }
+    if (kind === "area")
+      areas.set(key, {
+        name: "Grid",
+        top: Number(x),
+        size: Number(y),
+        n,
+        seen: bins.get("seen:" + x + ":" + y) ?? 0,
+      });
+  }
   const dots = Array.from(clicks, ([k, count]) => {
     const [x, y] = k.split(":").map(Number);
     return {
@@ -39,9 +67,15 @@ export function stats(all: View[], layout: string) {
     const depth = (i + 1) * 5;
     return {
       depth,
-      rate: views.length
+      rate: samples
         ? Math.round(
-            (100 * views.filter((v) => v.depth >= depth).length) / views.length,
+            (100 *
+              (views.filter((v) => v.depth >= depth).length +
+                [...histogram].reduce(
+                  (sum, [d, n]) => sum + (d >= depth ? n : 0),
+                  0,
+                ))) /
+              samples,
           )
         : null,
     };
@@ -50,9 +84,11 @@ export function stats(all: View[], layout: string) {
     selected,
     variants,
     views,
+    samples,
+    basic,
     dots,
     scroll,
     areas: [...areas.values()].sort((a, b) => a.top - b.top),
-    total: views.reduce((a, b) => a + b.points.length, 0),
+    total: dots.reduce((a, b) => a + b.count, 0),
   };
 }

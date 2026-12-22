@@ -48,14 +48,22 @@
   function payload(v) {
     if (v.tier !== "basic") return v;
     return {
-      ...v,
-      width: Math.round(v.width / 100) * 100,
+      tier: "basic",
+      path: v.path,
+      width: Math.min(
+        7600,
+        Math.max(
+          300,
+          v.width < 768
+            ? Math.min(700, Math.round(v.width / 100) * 100)
+            : Math.round(v.width / 100) * 100,
+        ),
+      ),
       height: Math.max(500, Math.round(v.height / 500) * 500),
       depth: Math.floor(v.depth / 5) * 5,
-      points: v.points.map(([x, y]) => [
-        Math.floor(x / 50) * 50,
-        Math.floor(y / 10) * 10,
-      ]),
+      points: v.points
+        .map(([x, y]) => [Math.floor(x / 50) * 50, Math.floor(y / 10) * 10])
+        .sort(([x, y], [a, b]) => x - a || y - b),
       areas: v.areas.map((a) => ({
         ...a,
         name: "Section",
@@ -64,7 +72,8 @@
       })),
     };
   }
-  function flush() {
+  function flush(final = false) {
+    if (view?.tier === "basic" && (!final || sent)) return;
     if (!view || !dirty || !permit() || sent >= 25) return;
     dirty = false;
     sent++;
@@ -86,7 +95,7 @@
       });
   }
   function reset() {
-    flush();
+    flush(true);
     regions = [];
     path = location.pathname;
     view = null;
@@ -96,7 +105,7 @@
     started = Date.now();
     view = {
       tier: tier(),
-      id: crypto.randomUUID(),
+      id: tier() === "basic" ? undefined : crypto.randomUUID(),
       path,
       width: innerWidth,
       height: height(),
@@ -113,6 +122,7 @@
       return;
     }
     if (path !== location.pathname || (view && !permit())) reset();
+    if (view?.tier === "basic" && sent) return;
     if (!view || document.hidden) {
       since.clear();
       return;
@@ -187,6 +197,7 @@
     (e) => {
       if (
         !e.isTrusted ||
+        (view?.tier === "basic" && sent > 0) ||
         !permit() ||
         !view ||
         path !== location.pathname ||
@@ -209,7 +220,7 @@
   );
   document.addEventListener("visibilitychange", () => {
     sample();
-    if (document.hidden) flush();
+    if (document.hidden) flush(true);
   });
   addEventListener("pagehide", flush);
   if (managed) {
@@ -219,7 +230,7 @@
     prefs.style.cssText =
       "padding:20px;max-width:760px;margin:auto;color:#172035;background:white;font:16px/1.5 sans-serif";
     prefs.innerHTML =
-      '<strong>Optional heatmap analytics</strong><p>To improve this site, OpenSEO measures clicks, scroll depth and section visibility on selected pages without tracking cookies or cross-page IDs. In Texas we use coarse measurements by default. Allow enables detailed measurements. Decline stops both modes. Your preference is saved on this browser. You can change it here anytime.</p><button type="button">Decline heatmaps</button> <button type="button">Allow heatmaps</button><p role="status"></p>';
+      '<strong>Optional heatmap analytics</strong><p>To improve this site, OpenSEO measures clicks, scroll depth and section visibility on selected pages without tracking cookies or cross-page IDs. Where enabled, basic mode counts coarse click grids, scroll bands and section exposure in aggregate only, with no visitor or page-view ID. Geniotek uses Cloudflare for processing, potentially outside your country. Network requests expose your IP to this provider. No IP is stored in heatmap counters. Statistics are for site improvement only, not advertising. Allow enables detailed measurements. Decline stops both modes. Your preference is saved on this browser. You can change it here anytime.</p><button type="button">Decline heatmaps</button> <button type="button">Allow heatmaps</button><p role="status"></p>';
     const buttons = prefs.querySelectorAll("button");
     for (const button of buttons)
       button.style.cssText =
@@ -271,7 +282,26 @@
     });
     addEventListener("pageshow", () => change(readChoice()));
     render();
-    setInterval(render, 1000);
+    const notice = document.createElement("aside");
+    notice.setAttribute("data-private", "");
+    notice.style.cssText =
+      "padding:12px;text-align:center;background:white;color:#172035;font:14px/1.5 sans-serif";
+    notice.innerHTML =
+      'Geniotek uses aggregate click, scroll and section statistics to improve this site. Cloudflare may process requests overseas. <a href="/privacy" style="text-decoration:underline">Privacy</a> <button type="button" style="padding:6px 10px;cursor:pointer">Opt out</button>';
+    notice.querySelector("button").onclick = () => buttons[0].click();
+    function syncNotice() {
+      if (tier() !== "basic" || !policy.paths.includes(location.pathname)) {
+        notice.remove();
+        return;
+      }
+      if (!notice.isConnected && document.body)
+        document.body.appendChild(notice);
+    }
+    syncNotice();
+    setInterval(() => {
+      render();
+      syncNotice();
+    }, 1000);
   }
   sample();
   setInterval(sample, 400);
