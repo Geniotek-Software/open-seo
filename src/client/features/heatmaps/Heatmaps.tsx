@@ -167,6 +167,14 @@ export function Heatmaps({ projectId }: { projectId: string }) {
                   ))}
                 </select>
               )}
+              {views.length > 0 && (
+                <small>
+                  {"\u57fa\u7840 "}
+                  {views.filter((v) => v.tier === "basic").length}
+                  {" \u00b7 \u5df2\u540c\u610f "}
+                  {views.filter((v) => v.tier !== "basic").length}
+                </small>
+              )}
               {d.limited && <p>仅显示最新 1,000 次浏览。</p>}
               {!views.length ? (
                 <p>此筛选下暂无真实样本，页面仅展示快照。</p>

@@ -1,15 +1,38 @@
-// Run only after analytics opt-in. No persistent identifiers, text or query strings.
+// No persistent visitor identifiers, text or query strings.
 (() => {
-  const endpoint = new URL("/api/heat", document.currentScript.src).href;
+  const policy = "__HEAT_POLICY__";
   if (
     window.__seoHeat ||
-    navigator.globalPrivacyControl ||
-    navigator.doNotTrack === "1" ||
     navigator.webdriver ||
     window.top !== window ||
-    !window.openSeoAnalyticsConsent
+    location.origin !== "https://www.geniotekdev.com"
   )
     return;
+  const managed =
+    new URL(document.currentScript.src).searchParams.get("v") === "2";
+  const key = "geniotek_heat_choice_v1";
+  function readChoice() {
+    try {
+      const value = localStorage.getItem(key);
+      return value === null ? "unset" : value === "allow" ? "allow" : "decline";
+    } catch {
+      return "decline";
+    }
+  }
+  let choice = managed ? readChoice() : "legacy";
+  const tier = () => {
+    if (
+      navigator.globalPrivacyControl ||
+      navigator.doNotTrack === "1" ||
+      window.doNotTrack === "1" ||
+      choice === "decline"
+    )
+      return null;
+    if (managed ? choice === "allow" : window.openSeoAnalyticsConsent === true)
+      return "consented";
+    return policy.basic && choice === "unset" ? "basic" : null;
+  };
+  const endpoint = new URL("/api/heat", document.currentScript.src).href;
   window.__seoHeat = true;
   let view,
     path,
@@ -20,9 +43,27 @@
     sent = 0;
   const height = () =>
     Math.max(document.documentElement.scrollHeight, innerHeight);
-  const allowed = /^\/(?:[a-z-]+\/?){0,5}$/;
-  const permit = () =>
-    window.openSeoAnalyticsConsent === true && !navigator.globalPrivacyControl;
+
+  const permit = () => !!view && view.tier === tier();
+  function payload(v) {
+    if (v.tier !== "basic") return v;
+    return {
+      ...v,
+      width: Math.round(v.width / 100) * 100,
+      height: Math.max(500, Math.round(v.height / 500) * 500),
+      depth: Math.floor(v.depth / 5) * 5,
+      points: v.points.map(([x, y]) => [
+        Math.floor(x / 50) * 50,
+        Math.floor(y / 10) * 10,
+      ]),
+      areas: v.areas.map((a) => ({
+        ...a,
+        name: "Section",
+        top: Math.floor(a.top / 5) * 5,
+        size: Math.ceil(a.size / 5) * 5,
+      })),
+    };
+  }
   function flush() {
     if (!view || !dirty || !permit() || sent >= 25) return;
     dirty = false;
@@ -34,7 +75,7 @@
       keepalive: true,
       referrerPolicy: "no-referrer",
       mode: "cors",
-      body: JSON.stringify(view),
+      body: JSON.stringify(payload(view)),
     })
       .then((response) => {
         if (response.status >= 500 || response.status === 429)
@@ -51,14 +92,10 @@
     view = null;
     since.clear();
     sent = 0;
-    if (
-      !allowed.test(path) ||
-      path.length > 130 ||
-      /\/(login|admin|account|checkout|private)(\/|$)/.test(path)
-    )
-      return;
+    if (!policy.paths.includes(path)) return;
     started = Date.now();
     view = {
+      tier: tier(),
       id: crypto.randomUUID(),
       path,
       width: innerWidth,
@@ -70,12 +107,12 @@
     dirty = true;
   }
   function sample() {
-    if (!permit()) {
+    if (!tier()) {
       view = null;
       path = null;
       return;
     }
-    if (path !== location.pathname) reset();
+    if (path !== location.pathname || (view && !permit())) reset();
     if (!view || document.hidden) {
       since.clear();
       return;
@@ -175,6 +212,67 @@
     if (document.hidden) flush();
   });
   addEventListener("pagehide", flush);
+  if (managed) {
+    const prefs = document.createElement("section");
+    prefs.id = "geniotek-heat-settings";
+    prefs.setAttribute("data-private", "");
+    prefs.style.cssText =
+      "padding:20px;max-width:760px;margin:auto;color:#172035;background:white;font:16px/1.5 sans-serif";
+    prefs.innerHTML =
+      '<strong>Optional heatmap analytics</strong><p>To improve this site, OpenSEO measures clicks, scroll depth and section visibility on selected pages without tracking cookies or cross-page IDs. In Texas we use coarse measurements by default. Allow enables detailed measurements. Decline stops both modes. Your preference is saved on this browser. You can change it here anytime.</p><button type="button">Decline heatmaps</button> <button type="button">Allow heatmaps</button><p role="status"></p>';
+    const buttons = prefs.querySelectorAll("button");
+    for (const button of buttons)
+      button.style.cssText =
+        "padding:10px;border:1px solid #172035;background:white;color:#172035;cursor:pointer";
+    function render() {
+      if (location.pathname.replace(/\/$/, "") !== "/privacy") {
+        prefs.remove();
+        return;
+      }
+      const heading = [...document.querySelectorAll("h1,h2,h3,h4,p")].find(
+        (el) =>
+          el.getClientRects().length &&
+          /^(7\.\s*)?Cookies and Tracking$/i.test(el.textContent.trim()),
+      );
+      if (!prefs.isConnected && document.body) {
+        if (heading) heading.parentElement.appendChild(prefs);
+        else if (document.querySelector("main"))
+          document.querySelector("main").appendChild(prefs);
+        else document.body.appendChild(prefs);
+      }
+      const status = tier() || "off";
+      const line = prefs.querySelector("p[role]");
+      const message = "Current mode: " + status + ".";
+      if (line.textContent !== message) line.textContent = message;
+    }
+    function change(value) {
+      if (choice !== value) {
+        view = null;
+        path = null;
+      }
+      choice = value;
+      render();
+    }
+    buttons.forEach(
+      (button, i) =>
+        (button.onclick = () => {
+          const value = i ? "allow" : "decline";
+          try {
+            localStorage.setItem(key, value);
+            change(value);
+          } catch {
+            change("decline");
+          }
+        }),
+    );
+    addEventListener("storage", (e) => {
+      if (e.key === key || e.key === null)
+        change(e.newValue === null ? "decline" : readChoice());
+    });
+    addEventListener("pageshow", () => change(readChoice()));
+    render();
+    setInterval(render, 1000);
+  }
   sample();
   setInterval(sample, 400);
   setInterval(flush, 5000);

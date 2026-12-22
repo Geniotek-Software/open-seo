@@ -218,7 +218,7 @@ async function handleAppRequest(
       key: (await import("./server/reportAccess")).reportPublicKey(),
     });
   if (pathname === "/api/heat" && env.BROWSER && env.DB)
-    return (await import("./server/heat")).heatRequest(publicRequest, env.DB);
+    return (await import("./server/heat")).heatRequest(request, env.DB);
   ctx.waitUntil(maybeSendSelfHostHeartbeat(pathname));
 
   // Standalone Docker operator tooling (account commands, legacy import).

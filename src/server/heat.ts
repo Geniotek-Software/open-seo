@@ -1,10 +1,12 @@
 import { z } from "zod";
+import { navigationPages } from "../client/features/geniotekNavigation";
 import tracker from "./heat-client.js?raw";
 export const project = "7b36e278-052e-440c-8383-fb984b0563d7";
 const pct = z.number().min(0).max(100);
 const coord = z.number().int().min(0).max(1000);
 export const capture = z
   .object({
+    tier: z.enum(["basic", "consented"]).optional(),
     id: z.string().uuid(),
     path: z
       .string()
@@ -38,13 +40,26 @@ export async function setup(db: D1Database) {
     .run();
 }
 export async function heatRequest(req: Request, db: D1Database) {
+  const cf = (
+    req as Request & { cf?: { country?: string; regionCode?: string } }
+  ).cf;
+  const basic =
+    cf?.country === "US" &&
+    cf.regionCode === "TX" &&
+    req.headers.get("sec-gpc") !== "1" &&
+    req.headers.get("dnt") !== "1";
+  const paths = Object.values(navigationPages).flat();
   if (req.method === "GET")
-    return new Response(tracker, {
-      headers: {
-        "Content-Type": "application/javascript; charset=utf-8",
-        "Cache-Control": "public, max-age=300",
+    return new Response(
+      tracker.replace('"__HEAT_POLICY__"', JSON.stringify({ basic, paths })),
+      {
+        headers: {
+          "Content-Type": "application/javascript; charset=utf-8",
+          "Cache-Control": "private, no-store",
+          "Access-Control-Allow-Origin": "https://www.geniotekdev.com",
+        },
       },
-    });
+    );
   if (
     req.method !== "POST" ||
     req.headers.get("origin") !== "https://www.geniotekdev.com" ||
@@ -81,6 +96,18 @@ export async function heatRequest(req: Request, db: D1Database) {
   const parsed = capture.safeParse(json);
   if (!parsed.success) return reply(400);
   const v = parsed.data;
+  if (!paths.includes(v.path)) return reply(400);
+  if (v.tier === "basic") {
+    if (!basic) return reply(403);
+    if (
+      v.width % 100 ||
+      v.height % 500 ||
+      v.depth % 5 ||
+      v.points.some(([x, y]) => x % 50 || y % 10) ||
+      v.areas.some((a) => a.name !== "Section" || a.top % 5 || a.size % 5)
+    )
+      return reply(400);
+  }
   await setup(db);
   const result = await db
     .prepare(
