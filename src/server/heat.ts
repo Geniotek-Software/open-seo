@@ -45,8 +45,10 @@ export type HeatCount = {
 };
 export function basicRegion(country?: string, region?: string) {
   if (country === "US")
-    return ["CO", "CT", "DE", "OR", "TX", "UT", "VA"].includes(region ?? "");
-  return ["AU", "NZ", "HK"].includes(country ?? "");
+    return "AK AL AR AZ CO CT DC DE GA HI IA ID IN KS KY LA ME MN MO MS NC ND NE NJ NM NY OH OK OR RI SC SD TN TX UT VA VT WI WV WY"
+      .split(" ")
+      .includes(region ?? "");
+  return ["AU", "HK", "JP", "NZ", "SG"].includes(country ?? "");
 }
 export const period = 30 * 86400000;
 export async function setup(db: D1Database) {
