@@ -45,7 +45,7 @@ export type HeatCount = {
 };
 export function basicRegion(country?: string, region?: string) {
   if (country === "US")
-    return "AK AL AR AZ CO CT DC DE GA HI IA ID IN KS KY LA ME MN MO MS NC ND NE NJ NM NY OH OK OR RI SC SD TN TX UT VA VT WI WV WY"
+    return "AK AL AR AZ CO CT DC DE FL GA HI IA ID IN KS KY LA MA ME MI MN MO MS NC ND NE NJ NM NY OH OK OR RI SC SD TN TX UT VA VT WA WI WV WY"
       .split(" ")
       .includes(region ?? "");
   return ["AU", "HK", "JP", "NZ", "SG"].includes(country ?? "");
